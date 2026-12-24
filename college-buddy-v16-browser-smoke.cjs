@@ -59,6 +59,13 @@ async function main(){
   await page.goto(origin,{waitUntil:'networkidle'});await page.locator('#logo img').waitFor();
   assert.equal(await page.locator('.nav-btn').count(),4);await page.locator('.attendance-dial').waitFor();
   assert((await page.locator('.hero-rate .stat').textContent()).includes('86.2%'));assert.equal(await page.locator('.planner-summary').count(),1);assert.equal(await page.locator('#attendance-planner').count(),0);
+  assert.equal(await page.getByLabel('Dashboard filter').count(),0,'Removed dashboard filter bar');
+  assert.equal(await page.locator('.dashboard-grid > .card').count(),4,'All sections remain available');
+  assert.equal(await page.locator('.dashboard-grid > .card').first().locator('h3').textContent(),'Overall attendance');
+  assert.equal(await page.locator('.home-semester-label').textContent(),'Sem 7');
+  const headerGap=await page.evaluate(()=>document.querySelector('.dashboard-grid .hero').getBoundingClientRect().top-document.querySelector('.header').getBoundingClientRect().bottom);
+  assert(headerGap<=16&&headerGap>=0,'No blank filter space: '+headerGap);
+
   await checkLayout(page,width,'home');await screenshot(page,width,'home');
   await go(page,'subjects');assert.equal(await page.locator('.subject-grid>.paper-card').count(),5);assert.equal(await page.locator('.date-row button[aria-pressed=true]').count(),1);
   if(width===1363){const rects=await page.locator('.subject-grid>.paper-card').evaluateAll(es=>es.slice(0,2).map(e=>e.getBoundingClientRect().x));assert(rects[1]>rects[0]+150,'Desktop should display two paper cards per row')}
@@ -86,6 +93,19 @@ async function main(){
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy-rebuild:v2')).records.length),744);
   const stats=await page.evaluate(()=>{let a=JSON.parse(localStorage.getItem('college-buddy-rebuild:v2')).records;return [a.filter(x=>x.status==='present').length,a.filter(x=>x.status==='absent').length,a.filter(x=>x.status==='cancelled').length]});assert.deepEqual(stats,[469,75,200]);
   assert.deepEqual(errors,[],'Uncaught page errors: '+errors.join('; '));console.log('PASS College Buddy preview '+width+'px: Home, Subjects, Calendar, Stats, dark theme, pagination, all 744 CSV/print rows, layout and record integrity.');await context.close();
+  // Reproduce a newly started semester with zero attendance and no timetable.
+  const empty=await browser.newContext({viewport:{width,height},timezoneId:'Asia/Kolkata',reducedMotion:'reduce',serviceWorkers:'block'});
+  const ep=await empty.newPage();await ep.route('**/auth/firebase-config.mjs',r=>r.fulfill({contentType:'text/javascript',body:'export default {releaseEnabled:false}'}));
+  await ep.addInitScript(()=>{localStorage.setItem('college-buddy-rebuild:v2',JSON.stringify({version:2,profile:{name:'Synthetic empty',semester:'8',target:75,theme:'dark'},subjects:Array.from({length:5},(_,i)=>({id:'e'+i,name:'Paper '+i,target:75})),records:[],slots:[],archives:[]}))});
+  await ep.goto(origin,{waitUntil:'networkidle'});await ep.locator('.hero-rate .no-marks').waitFor();
+  assert.equal(await ep.locator('.hero-rate .stat').textContent(),'No marks yet');
+  assert.equal(await ep.locator('.home-semester-label').textContent(),'Sem 8');
+  assert.equal(await ep.locator('.daily-card [data-action=timetable]').count(),1);
+  assert.equal(await ep.locator('.daily-card [data-action=timetable]').textContent(),'Set timetable');
+  assert.equal(await ep.getByLabel('Dashboard filter').count(),0);
+  assert.equal(await ep.locator('.daily-empty').count(),1);await checkLayout(ep,width,'empty semester home');await screenshot(ep,width,'empty-home');
+  await ep.getByRole('button',{name:'Set timetable',exact:true}).click();await ep.locator('dialog[open]').waitFor();
+  await empty.close();
  }
  }finally{if(browser)await browser.close();await close()}
 }
