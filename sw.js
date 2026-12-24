@@ -1,5 +1,5 @@
-const CACHE='college-buddy-rebuild-v17';
-const SHELL=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon.svg?v=7','./icon-192.png','./icon-512.png','./auth/app-account.mjs','./auth/account-settings.mjs','./auth/account-bridge.mjs','./auth/sync-core.mjs','./auth/config.mjs'];
+const CACHE='college-buddy-rebuild-v18';
+const SHELL=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon.svg?v=7','./icon-192.png','./icon-512.png','./auth/app-account.mjs?v=18','./auth/firebase-config.mjs','./auth/firebase-adapter.mjs','./auth/firebase-bridge.mjs','./auth/google-account-settings.mjs','./auth/legacy-recovery.mjs','./auth/legacy-config.mjs','./auth/legacy-recovery-config.mjs','./auth/account-bridge.mjs','./auth/sync-core.mjs?v=18'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('college-buddy-rebuild-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
@@ -9,6 +9,7 @@ self.addEventListener('fetch',e=>{
  if(e.request.mode==='navigate'){
   if(url.search)return;
   e.respondWith(fetch(e.request).then(r=>{if(r.ok)caches.open(CACHE).then(c=>c.put('./index.html',r.clone()));return r}).catch(()=>caches.match('./index.html')));
- }else if(url.pathname.endsWith('/auth/config.mjs'))e.respondWith(fetch(e.request,{cache:'no-store'}).catch(()=>caches.match(e.request)));
+ }else if(url.pathname.endsWith('/auth/firebase-config.mjs')||url.pathname.endsWith('/auth/legacy-recovery-config.mjs'))e.respondWith(fetch(e.request,{cache:'no-store'}).catch(()=>caches.match(e.request)));
+ else if(url.pathname.includes('/auth/vendor/firebase/')&&url.pathname.endsWith('.js'))e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(response=>{if(response.ok)caches.open(CACHE).then(c=>c.put(e.request,response.clone()));return response})));
  else e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));
 });

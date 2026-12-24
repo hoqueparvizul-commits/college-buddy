@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
 const {chromium}=require('playwright');
 const root=path.resolve(process.env.CB_ROOT||'.');
 const output=path.resolve(process.env.CB_PREVIEW_DIR||'college-buddy-preview');
-const publicFiles=new Set(['index.html','sw.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','auth/app-account.mjs','auth/config.mjs','auth/account-bridge.mjs','auth/account-settings.mjs','auth/sync-core.mjs']);
+const publicFiles=new Set(['index.html','sw.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','auth/app-account.mjs','auth/firebase-config.mjs','auth/firebase-adapter.mjs','auth/firebase-bridge.mjs','auth/google-account-settings.mjs','auth/legacy-recovery.mjs','auth/legacy-config.mjs','auth/legacy-recovery-config.mjs','auth/account-bridge.mjs','auth/account-settings.mjs','auth/sync-core.mjs']);
 const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.mjs':'application/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
 const server=http.createServer((req,res)=>{
  const loc=new URL(req.url,'http://localhost'),file=loc.pathname==='/'?'index.html':loc.pathname.replace(/^\//,'');
@@ -51,11 +51,11 @@ async function checkLayout(page,width,view){
 async function main(){
  fs.mkdirSync(output,{recursive:true});const origin=await listen();let browser;
  try{
- browser=await chromium.launch({headless:true});
+ browser=await chromium.launch({headless:true,...(process.env.CB_CHROMIUM?{executablePath:process.env.CB_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage']}:{})});
  for(const width of [360,390,768,1363]){
   const height=width<500?844:900;
   const context=await browser.newContext({viewport:{width,height},timezoneId:'Asia/Kolkata',reducedMotion:'reduce',serviceWorkers:'block',acceptDownloads:true});
-  const page=await context.newPage();await page.route('**/auth/config.mjs',route=>route.fulfill({contentType:'text/javascript',body:'export default {releaseEnabled:false}'}));const errors=[];page.on('pageerror',e=>errors.push(e.message));await seed(page,origin);
+  const page=await context.newPage();await page.route('**/auth/firebase-config.mjs',route=>route.fulfill({contentType:'text/javascript',body:'export default {releaseEnabled:false}'}));const errors=[];page.on('pageerror',e=>errors.push(e.message));await seed(page,origin);
   await page.goto(origin,{waitUntil:'networkidle'});await page.locator('#logo img').waitFor();
   assert.equal(await page.locator('.nav-btn').count(),4);await page.locator('.attendance-dial').waitFor();
   assert((await page.locator('.hero-rate .stat').textContent()).includes('86.2%'));assert.equal(await page.locator('.planner-summary').count(),1);assert.equal(await page.locator('#attendance-planner').count(),0);
