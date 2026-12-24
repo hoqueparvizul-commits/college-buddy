@@ -96,7 +96,7 @@ async function main(){
   // Reproduce a newly started semester with zero attendance and no timetable.
   const empty=await browser.newContext({viewport:{width,height},timezoneId:'Asia/Kolkata',reducedMotion:'reduce',serviceWorkers:'block'});
   const ep=await empty.newPage();await ep.route('**/auth/firebase-config.mjs',r=>r.fulfill({contentType:'text/javascript',body:'export default {releaseEnabled:false}'}));
-  await ep.addInitScript(()=>{localStorage.setItem('college-buddy-rebuild:v2',JSON.stringify({version:2,profile:{name:'Synthetic empty',semester:'8',target:75,theme:'dark'},subjects:Array.from({length:5},(_,i)=>({id:'e'+i,name:'Paper '+i,target:75})),records:[],slots:[],archives:[]}))});
+  await ep.addInitScript(()=>{localStorage.setItem('college-buddy-rebuild:v2',JSON.stringify({version:2,profile:{name:'Synthetic empty',college:'Example College',semester:'8',target:75,theme:'dark'},subjects:Array.from({length:5},(_,i)=>({id:'e'+i,name:'Paper '+i,code:'P'+i,target:75})),records:[],slots:[],exams:[],tasks:[],holidays:[],marks:[],gpa:[],history:[],readNotices:[],corrections:[],semester:{start:'',end:'',first:'',last:''},archives:[]}))});
   await ep.goto(origin,{waitUntil:'networkidle'});await ep.locator('.hero-rate .no-marks').waitFor();
   assert.equal(await ep.locator('.hero-rate .stat').textContent(),'No marks yet');
   assert.equal(await ep.locator('.home-semester-label').textContent(),'Sem 8');
@@ -105,7 +105,7 @@ async function main(){
   assert.equal(await ep.getByLabel('Dashboard filter').count(),0);
   assert.equal(await ep.locator('.daily-empty').count(),1);await checkLayout(ep,width,'empty semester home');await screenshot(ep,width,'empty-home');
   await ep.getByRole('button',{name:'Set timetable',exact:true}).click();await ep.locator('dialog[open]').waitFor();
-  await empty.close();
+  console.log('PASS empty semester dashboard '+width+'px: no filter gap, one timetable action, five papers and no marks.');await empty.close();
  }
  }finally{if(browser)await browser.close();await close()}
 }
