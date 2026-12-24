@@ -40,6 +40,8 @@ async function screenshot(page,width,view){
 }
 async function go(page,id){await page.locator('nav[aria-label="Primary navigation"] button[data-id="'+id+'"]').click();await page.locator('nav[aria-label="Primary navigation"] button[data-id="'+id+'"][aria-current="page"]').waitFor();await page.evaluate(()=>window.scrollTo(0,0))}
 async function checkLayout(page,width,view){
+ // Theme/navigation redraw replaces the logo image; wait for decoding before asserting.
+ await page.waitForFunction(()=>{const img=document.querySelector('#logo img');return !!(img?.complete&&img.naturalWidth>0)},{},{timeout:5000});
  let dims=await page.evaluate(()=>{
   const boxes=[...document.querySelectorAll('main .card, main .mark, main .card-head, main .day, main .date-row button, .header-inner, .nav-btn')].filter(e=>e.getClientRects().length);
   return {viewport:innerWidth,vw:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,off:boxes.filter(e=>{const b=e.getBoundingClientRect();return b.left < -2||b.right>document.documentElement.clientWidth+2}).map(e=>e.className+' '+e.textContent.slice(0,45)).slice(0,15),clipped:[...document.querySelectorAll('main .mark')].filter(e=>e.scrollWidth>e.clientWidth+2).map(e=>e.textContent),logo:document.querySelector('#logo img')?.complete&&document.querySelector('#logo img')?.naturalWidth>0};
