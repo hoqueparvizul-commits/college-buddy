@@ -1,0 +1,1 @@
+export {initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence,browserPopupRedirectResolver,GoogleAuthProvider,reload,getIdTokenResult,onIdTokenChanged,signInWithPopup,signOut} from 'firebase/auth';
