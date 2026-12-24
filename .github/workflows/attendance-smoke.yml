@@ -1,0 +1,49 @@
+name: College Buddy attendance smoke
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Verify actual attendance workflows and responsive layout
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/cb-server.log 2>&1 &
+          node <<'NODE'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{const browser=await chromium.launch({headless:true});
+          try{for(const width of [360,390,768,1363]){
+            const context=await browser.newContext({viewport:{width,height:900},timezoneId:'Asia/Kolkata',serviceWorkers:'block'});
+            const page=await context.newPage();const errs=[];page.on('pageerror',e=>errs.push(e.message));
+            await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
+            await page.getByRole('button',{name:'Home',exact:true}).waitFor();
+            assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Home fits '+width);
+            await page.getByRole('button',{name:'Calendar',exact:true}).click();
+            await page.getByRole('heading',{name:'Holidays & vacations',exact:true}).waitFor();
+            assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Calendar fits '+width);
+            await page.locator('[data-action=holiday-new]').click();
+            await page.getByRole('heading',{name:'Add holiday or vacation'}).waitFor();
+            await page.locator('form[data-form=holiday] input[name=title]').fill('Test vacation');
+            const start=await page.locator('form[data-form=holiday] input[name=date]').inputValue();
+            const next=new Date(start+'T12:00:00Z');next.setUTCDate(next.getUTCDate()+1);const end=next.toISOString().slice(0,10);
+            await page.locator('form[data-form=holiday] input[name=end]').fill(end);
+            await page.locator('form[data-form=holiday] button[type=submit]').click();
+            await page.getByText('Test vacation',{exact:true}).first().waitFor();
+            const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy-rebuild:v2')));
+            assert.equal(state.holidays.length,1);assert.equal(state.holidays[0].title,'Test vacation');assert.equal(state.holidays[0].date,start);assert.equal(state.holidays[0].end,end);assert.equal(state.records.length,0);
+            await page.reload({waitUntil:'domcontentloaded'});await page.getByRole('button',{name:'Calendar',exact:true}).click();
+            await page.getByText('Test vacation',{exact:true}).first().waitFor();
+            await page.getByRole('button',{name:'Stats',exact:true}).click();
+            assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Stats fits '+width);
+            assert.equal(errs.length,0,errs.join('\n'));await context.close();console.log('PASS responsiveness, holiday range and persistent attendance isolation at '+width);
+          }}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});
+          NODE
