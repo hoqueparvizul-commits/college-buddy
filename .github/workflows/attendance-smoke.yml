@@ -51,6 +51,8 @@ jobs:
         env:
           CB_PREVIEW_LOG: '1'
         run: node college-buddy-v16-browser-smoke.cjs
+      - name: Verify upcoming attendance cannot be marked
+        run: node future-attendance-smoke.cjs
       - name: Verify Google-only authentication and workspace isolation (synthetic only)
         run: |
           node auth/firebase-mock-test.mjs
