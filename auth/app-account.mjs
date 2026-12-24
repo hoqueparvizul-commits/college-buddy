@@ -1,19 +1,20 @@
-import config from './config.mjs';
-import {AccountBridge,checkConfig} from './account-bridge.mjs';
-import {mountAccountSettings} from './account-settings.mjs';
-// Main classic script's lexical bindings are local to this page, not another app or frame.
-let configured=false;
-try{configured=checkConfig(config)}catch{}
-if(configured)accountSwitch({scope:'locked',payload:null,editable:false});
-const bridge=new AccountBridge({
- config:configured?config:{releaseEnabled:false}, storage:localStorage,
- validate:validState,upgrade:upgradeState,fresh,
- readGuest:readGuestSafely,writeGuest:()=>{throw Error('Guest writes use the existing local journal')},
- switchView:accountSwitch,onStatus:accountStatus,allowOfflineGuest:()=>{try{return !new URL(location.href).searchParams.has('code')&&!localStorage.getItem('college-buddy:auth-session:v1')}catch{return false}}
+import config from './firebase-config.mjs';
+import {FirebaseBridge} from './firebase-bridge.mjs';
+import {configured} from './firebase-adapter.mjs';
+import {mountGoogleAccountSettings} from './google-account-settings.mjs';
+import {legacyRecovery} from './legacy-recovery.mjs';
+import legacyOptions from './legacy-recovery-config.mjs';
+let enabled=false;try{enabled=configured(config)}catch{}
+if(enabled)accountSwitch({scope:'locked',payload:null,editable:false});
+const legacy=legacyRecovery({validate:validState,upgrade:upgradeState,storage:localStorage,allowLegacyOAuth:legacyOptions.allowLegacyOAuth===true});
+const bridge=new FirebaseBridge({
+ config:enabled?config:{releaseEnabled:false},storage:localStorage,
+ validate:validState,upgrade:upgradeState,fresh,readGuest:readGuestSafely,
+ switchView:accountSwitch,onStatus:accountStatus,legacy
 });
-connectAccount(bridge,mountAccountSettings);
-if(configured){
- bridge.start().catch(()=>{accountSwitch({scope:'locked',payload:null,editable:false});accountStatus({scope:'locked',mode:'auth-unavailable',providers:{state:'unavailable',github:false}})});
- globalThis.addEventListener('online',()=>{if(bridge.scope!=='guest')bridge.retry().catch(()=>{});else bridge.refreshProviders().catch(()=>{})});
+connectAccount(bridge,mountGoogleAccountSettings);
+if(enabled){
+ bridge.start().catch(()=>{accountSwitch({scope:'locked',payload:null,editable:false});accountStatus({scope:'locked',mode:'auth-unavailable',providers:{state:'unavailable',google:false}})});
+ globalThis.addEventListener('online',()=>{if(bridge.scope!=='guest')bridge.retry().catch(()=>{})});
  globalThis.addEventListener('pagehide',()=>bridge.close());globalThis.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-}else accountStatus({scope:'guest',mode:'not-configured',providers:{state:'not-configured',github:false}});
+}else accountStatus({scope:'guest',mode:'not-configured',providers:{state:'not-configured',google:false}});
