@@ -23,7 +23,7 @@ jobs:
           (async()=>{const browser=await chromium.launch({headless:true});
           try{for(const width of [360,390,768,1363]){
             const context=await browser.newContext({viewport:{width,height:900},timezoneId:'Asia/Kolkata',serviceWorkers:'block'});
-            const page=await context.newPage();const errs=[];page.on('pageerror',e=>errs.push(e.message));
+            const page=await context.newPage();await page.route('**/auth/config.mjs',route=>route.fulfill({contentType:'text/javascript',body:'export default {releaseEnabled:false}'}));const errs=[];page.on('pageerror',e=>errs.push(e.message));
             await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
             await page.getByRole('button',{name:'Home',exact:true}).waitFor();
             assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Home fits '+width);
@@ -51,6 +51,10 @@ jobs:
         env:
           CB_PREVIEW_LOG: '1'
         run: node college-buddy-v16-browser-smoke.cjs
+      - name: Verify GitHub authentication gates and workspace isolation (synthetic only)
+        run: |
+          node auth/mock-test.mjs
+          node auth/browser-smoke.cjs
       - name: Save synthetic screenshots
         if: always()
         uses: actions/upload-artifact@v4
