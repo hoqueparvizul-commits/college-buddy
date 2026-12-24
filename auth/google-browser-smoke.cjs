@@ -1,0 +1,60 @@
+'use strict';
+// Browser-entry synthetic test. Replaces Firebase adapter only in Playwright routes;
+// no real auth requests, account credentials or hosted database writes.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const {chromium}=require('playwright');
+const root=path.resolve(process.env.CB_ROOT||path.join(__dirname,'..'));
+const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json','.css':'text/css'};
+const server=http.createServer((req,res)=>{const file=path.resolve(root,new URL(req.url,'http://test').pathname.slice(1)||'index.html');if(!file.startsWith(root+'/')||!types[path.extname(file)]){res.writeHead(404);return res.end()};try{res.writeHead(200,{'Content-Type':types[path.extname(file)],'Cache-Control':'no-store'});res.end(fs.readFileSync(file))}catch{res.writeHead(404);res.end()}});
+const MOCK=`
+export const MAX_BYTES=900000;
+export const FIREBASE_UID=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(id);
+export const configured=c=>c.releaseEnabled===true;
+let current=null,listener=null,rows=new Map(),next='syntheticA',calls=[];
+const copy=x=>JSON.parse(JSON.stringify(x));
+window.__fbTest={rows,calls,next(){next='syntheticB'}};
+export async function bootFirebase(){
+ calls.push('boot');
+ const check=id=>{if(id!==current?.uid)throw Error('unauthorized')};
+ return {ready:async()=>{},current:()=>current,subscribe:cb=>{listener=cb;return()=>{listener=null}},
+ signIn:async()=>{calls.push('Google popup');current={uid:next};listener(current)},signOut:async()=>{current=null;listener(null)},
+ verify:async user=>{check(user.uid);return user.uid},
+ backend:async uid=>({read:async id=>{check(id);return rows.has(id)?copy(rows.get(id)):null},
+ create:async(id,payload)=>{check(id);if(rows.has(id))return null;const r={user_id:id,revision:1,payload:copy(payload)};rows.set(id,r);return copy(r)},
+ cas:async(id,rev,payload)=>{check(id);if(rows.get(id)?.revision!==rev)return null;const r={user_id:id,revision:rev+1,payload:copy(payload)};rows.set(id,r);return copy(r)},watch:()=>()=>{} })};
+}
+`;
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({headless:true,...(process.env.CB_CHROMIUM?{executablePath:process.env.CB_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage']}:{})});
+try{
+for(const width of [390,1024]){
+ const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',acceptDownloads:true});const page=await context.newPage(),errs=[];let enabled=false;
+ page.on('pageerror',e=>errs.push(e.message));page.on('dialog',d=>d.accept());
+ await page.route('**/*',async route=>{const url=route.request().url();if(url.endsWith('/auth/firebase-config.mjs'))return route.fulfill({contentType:'text/javascript',body:'export default {releaseEnabled:'+enabled+'}'});
+ if(url.endsWith('/auth/firebase-adapter.mjs'))return route.fulfill({contentType:'text/javascript',body:MOCK});
+ if(!url.startsWith(origin))return route.abort();return route.continue()});
+ await page.addInitScript(()=>{if(localStorage.getItem('college-buddy-rebuild:v2'))return;const subjects=[{id:'synthetic',name:'Synthetic paper',code:'T',target:75}];const mk=(n,y)=>Array.from({length:n},(_,i)=>({subjectId:'synthetic',date:new Date(Date.UTC(y,0,1+i)).toISOString().slice(0,10),status:i%3?'present':'absent'}));const semester={start:'',end:'',first:'',last:''};const data={subjects,records:mk(600,2024),exams:[],tasks:[],slots:[],holidays:[],marks:[],gpa:[],history:[],semester,readNotices:[],corrections:[]};localStorage.setItem('college-buddy-rebuild:v2',JSON.stringify({version:2,profile:{name:'Synthetic Guest',college:'Test College',semester:'7',target:75,theme:'light',roll:'guest-only'},...data,archives:[{id:'6',data:{...data,records:mk(144,2023)}}]}))});
+ async function settings(){await page.locator('[data-action=menu]').click();await page.locator('[data-action=settings]').click()}
+ await page.goto(origin);await settings();await page.getByText('Google account backup is not configured.',{exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.__fbTest.calls.length),0);
+ assert.equal(await page.getByRole('button',{name:'Continue with Google'}).count(),0);
+ enabled=true;await page.reload();await page.getByRole('button',{name:'Home',exact:true}).waitFor();await settings();await page.getByRole('button',{name:'Continue with Google'}).click();
+ await page.getByRole('button',{name:'Back up my existing attendance'}).waitFor();
+ assert.equal(await page.evaluate(()=>window.__fbTest.rows.size),0);
+ assert.equal(await page.evaluate(()=>window.__fbTest.calls.at(-1)),'Google popup');
+ assert.equal(await page.getByRole('button',{name:'Continue with GitHub'}).count(),0);
+ const original=await page.evaluate(()=>localStorage.getItem('college-buddy-rebuild:v2'));
+ await page.getByRole('button',{name:'Back up my existing attendance'}).click();await page.getByRole('button',{name:'Home',exact:true}).waitFor();await settings();
+ await page.getByText('Cloud backup verified.',{exact:true}).waitFor();const verify=await page.evaluate(()=>[...window.__fbTest.rows.values()][0].payload);
+ assert.equal(verify.records.length,600);assert.equal(verify.archives[0].data.records.length,144);assert.equal(verify.profile.roll,undefined);assert.equal(await page.evaluate(()=>localStorage.getItem('college-buddy-rebuild:v2')),original);
+ // QR remains canonical and no unrelated primary login.
+ await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.getByRole('button',{name:'Home',exact:true}).waitFor();await settings();
+ await page.evaluate(()=>window.__fbTest.next());await page.getByRole('button',{name:'Continue with Google'}).click();await page.getByRole('button',{name:'Start empty account'}).waitFor();
+ // Explicit file import into a different, empty, verified account. Source must remain unchanged.
+ await page.locator('#account-panel input[type=file]').setInputFiles({name:'synthetic-attendance.json',mimeType:'application/json',buffer:Buffer.from(original)});
+ await page.getByRole('button',{name:'Home',exact:true}).waitFor();await settings();await page.getByText('Cloud backup verified.',{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>[...window.__fbTest.rows.values()][1].payload.records.length),600);
+ assert.equal(await page.evaluate(()=>[...window.__fbTest.rows.values()][1].payload.archives[0].data.records.length),144);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('college-buddy-rebuild:v2')),original);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));assert.deepEqual(errs,[]);
+ await context.close();console.log('PASS synthetic Google-only auth, 744 records across semesters, explicit backup import, distinct private accounts, viewport '+width);
+}
+}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});

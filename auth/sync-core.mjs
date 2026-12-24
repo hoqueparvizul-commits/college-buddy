@@ -2,11 +2,11 @@
 // This module is not enabled in the live app until Google OAuth and cross-account tests pass.
 const clone = x => JSON.parse(JSON.stringify(x));
 export class AttendanceSync {
-  constructor({accountId, storage, transport, validate, onChange=()=>{}}) {
-    if (!/^[0-9a-f-]{36}$/i.test(accountId)) throw Error('Invalid account');
+  constructor({accountId, storage, transport, validate, onChange=()=>{},keyPrefix='college-buddy:cloud:v1:',validateAccountId=id=>/^[0-9a-f-]{36}$/i.test(id)}) {
+    if (!validateAccountId(accountId)) throw Error('Invalid account');
     this.accountId=accountId; this.storage=storage; this.transport=transport;
     this.validate=validate; this.onChange=onChange;
-    this.key='college-buddy:cloud:v1:'+accountId; this.current=null; this.conflict=null;
+    this.key=keyPrefix+accountId; this.current=null; this.conflict=null;
     this.mode='loading'; this.queue=Promise.resolve(); this.closed=false; this.generation=0;
     let raw=storage.getItem(this.key);
     if(raw!==null){let v=JSON.parse(raw);if(!this.goodLocal(v))throw Error('Account-local data invalid; retain it for export');this.current=v}
