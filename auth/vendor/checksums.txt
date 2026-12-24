@@ -1,0 +1,3 @@
+Upstream @supabase/supabase-js 2.121.0 / dist/umd/supabase.js
+SHA256 4ec3b7e87b1e41c3b11e62ff3a5a066bb8f35cc18a9f06ea97e03ed58952b782
+Wrapped ESM file SHA256 b0823841c51aded5f41a3cfa0164a6f62dc22a71ec9f70ce6b8cbbbec26ff972
