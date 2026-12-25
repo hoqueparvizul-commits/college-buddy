@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -76,4 +78,20 @@ jobs:
           name: college-buddy-v16-synthetic-preview
           path: college-buddy-preview/*.jpg
           if-no-files-found: warn
+          retention-days: 7
+
+      - name: Verify liquid navigation against exact v26 baseline
+        run: |
+          mkdir -p liquid-nav-preview/before liquid-nav-preview/after liquid-nav-preview/screenshots
+          git archive 9a96a99c9789f58a5bda5413af0d4ab51e04a1ff | tar -x -C liquid-nav-preview/before
+          git archive HEAD | tar -x -C liquid-nav-preview/after
+          cp liquid-nav-preview.cjs liquid-nav-preview/run.cjs
+          node liquid-nav-preview/run.cjs
+      - name: Save liquid navigation synthetic comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: college-buddy-v27-liquid-nav
+          path: liquid-nav-preview/screenshots/*.png
+          if-no-files-found: error
           retention-days: 7

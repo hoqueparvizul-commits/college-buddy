@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f5f7fb"><meta name="description" content="College Buddy, your attendance and academic companion."><title>College Buddy · Academic Companion</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
-/* College Buddy v26 · a quieter attendance workspace, no external assets. */
+/* College Buddy v27 · a quieter attendance workspace, no external assets. */
 *{box-sizing:border-box}
 :root{--bg:#f5f7fb;--card:#fff;--fg:#172234;--muted:#58697d;--soft:#f0f4f9;--brand:#1768ce;--brand2:#1153a7;--accent-soft:#e8f2ff;--action:#1768ce;--line:#e2e9f1;--green:#176f52;--red:#b43246;--amber:#94600d;--shadow:0 4px 16px #16345b06;--ring:#1768ce;--hero-start:#f6fbff;--hero-end:#e7f1ff;--hero-track:#d1e4fd;--rail-width:208px;--radius:18px;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;color:var(--fg);background:var(--bg);color-scheme:light;-webkit-font-smoothing:antialiased}
 [data-theme=dark]{--bg:#171717;--card:#202124;--fg:#f4f5f7;--muted:#b1b8c3;--soft:#292c32;--brand:#83b9ff;--brand2:#b4d5ff;--accent-soft:#253853;--action:#1768ce;--line:#323740;--green:#82dbb8;--red:#ffa6af;--amber:#f5cd83;--shadow:0 4px 16px #0002;--ring:#83b9ff;--hero-start:#242f40;--hero-end:#1c2b3f;--hero-track:#344966;color-scheme:dark}
@@ -28,6 +28,32 @@ dialog{border:1px solid var(--line);border-radius:22px;width:min(calc(100% - 24p
 main.home-view{padding-top:10px}.dashboard-grid{gap:12px}.home-semester-label{font-size:.72rem;font-weight:700;color:var(--brand);background:var(--card);padding:5px 8px;border-radius:8px;white-space:nowrap}.dashboard-grid .hero-rate .no-marks{font-size:clamp(1.35rem,5vw,2rem);line-height:1.15;letter-spacing:-.035em}.dashboard-grid .hero-row{margin:4px 0 12px}.daily-empty{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;color:var(--muted);background:var(--soft);font-size:.85rem}.daily-empty .icon{width:24px;height:24px;color:var(--brand)}.dashboard-grid .planner-summary .attendance-tools{margin-bottom:0}.dashboard-grid .semester-card>.muted{margin-bottom:9px}
 @media(min-width:760px){main.home-view{padding-top:14px}}
 @media(min-width:1024px){.dashboard-grid{gap:16px}}
+/* College Buddy liquid navigation prototype: mobile only; original rail untouched. */
+@media(max-width:759.98px){
+  .bottom{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));max-width:452px;margin-inline:auto;padding:4px;border:1px solid var(--line);border-radius:30px;background:var(--card);box-shadow:var(--shadow)}
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .bottom{background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  }
+  .bottom>.nav-inner{position:relative;isolation:isolate;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+  .bottom .nav-btn{position:relative;z-index:1;min-height:56px;border-radius:999px;padding:5px 2px;gap:3px}
+  @supports selector(:has(*)){
+    .bottom:has(>.nav-inner:empty){display:none}
+    .bottom .nav-inner::before{content:"";position:absolute;z-index:0;pointer-events:none;inset-block:2px;left:2px;width:calc(25% - 4px);border-radius:999px;background:var(--accent-soft);transform:translateX(0);opacity:0;transition:transform 260ms cubic-bezier(.22,.8,.25,1),opacity 150ms ease}
+    .bottom .nav-inner:has(>.nav-btn.active)::before{opacity:1}
+    .bottom .nav-inner:has(>.nav-btn.active[data-id="subjects"])::before{transform:translateX(calc(100% + 4px))}
+    .bottom .nav-inner:has(>.nav-btn.active[data-id="calendar"])::before{transform:translateX(calc(200% + 8px))}
+    .bottom .nav-inner:has(>.nav-btn.active[data-id="analytics"])::before{transform:translateX(calc(300% + 12px))}
+    .bottom .nav-btn.active{background:transparent}
+  }
+}
+@media(max-width:759.98px) and (prefers-reduced-motion:reduce){
+  .bottom .nav-inner::before{transition:none}
+}
+@media(max-width:759.98px) and (forced-colors:active){
+  .bottom{background:Canvas;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .bottom .nav-inner::before{display:none}
+  .bottom .nav-btn.active{color:Highlight;background:Canvas;outline:2px solid Highlight;outline-offset:-3px}
+}
 </style></head><body>
 <header class="header"><div class="header-inner"><button class="icon-btn" id="rail-toggle" data-action="rail-toggle" aria-label="Collapse sidebar" aria-expanded="true"></button><div class="brandmark" id="logo"></div><div class="brandtext"><h1>College Buddy</h1><small>Run by Parvizul</small></div><button class="icon-btn" data-action="notices" aria-label="Notifications" id="bell"></button><button class="icon-btn" data-action="menu" aria-label="More options" id="more"></button></div></header>
 <main id="view" tabindex="-1"></main><nav class="bottom" aria-label="Primary navigation"><div class="rail-label" id="rail-label"><span>STUDY WORKSPACE</span></div><div class="nav-inner" id="nav"></div></nav><dialog id="dlg" aria-labelledby="dialog-title"><div class="dialog-head"><h3 id="dialog-title"></h3><button class="icon-btn" data-action="close" aria-label="Close dialog" id="close"></button></div><div class="dialog-body" id="dialog-body"></div></dialog><div id="toast" role="status" aria-live="polite"></div>
