@@ -21,5 +21,34 @@ try{for(const width of bug?[390]:[390,768,1363]){
  assert.equal(rows,2);assert.equal(await page.evaluate(()=>reportSubject),'');
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy-rebuild:v2')).records.length),2);
  assert.ok((await page.evaluate(()=>attendanceCsv())).includes('Synthetic B'));
+
+ // v29: an inverted custom range is an error, not an exportable empty report.
+ const stableRecords=await page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy-rebuild:v2')).records);
+ await page.locator('#report-period').selectOption('custom');
+ await page.locator('#report-from').fill('2026-01-04');await page.locator('#report-to').fill('2026-01-01');
+ const dateWarning=page.getByRole('alert').filter({hasText:'End date must follow start date.'});
+ await dateWarning.waitFor();const csvButton=page.getByRole('button',{name:'CSV',exact:true}),printButton=page.getByRole('button',{name:'Print / PDF',exact:true});
+ assert.equal(await csvButton.isEnabled(),false);assert.equal(await printButton.isEnabled(),false);
+ assert.equal(await page.locator('.report-record').count(),0);
+ let downloads=0;page.on('download',()=>downloads++);
+ await page.evaluate(()=>{window.__printCalls=0;window.print=()=>{window.__printCalls++;window.__printedRecordCount=document.querySelectorAll('.report-record').length;window.dispatchEvent(new Event('afterprint'))}});
+ await page.evaluate(()=>{downloadAttendanceReport();printReport()});
+ assert.equal(await page.evaluate(()=>window.__printCalls),0);assert.equal(downloads,0);
+ await page.locator('#report-from').fill('2026-01-02');await page.locator('#report-to').fill('2026-01-02');
+ assert.equal(await dateWarning.count(),0);assert.equal(await csvButton.isEnabled(),true);assert.equal(await printButton.isEnabled(),true);
+ assert.equal(await page.locator('.report-record').count(),1);
+ const [filteredDownload]=await Promise.all([page.waitForEvent('download'),csvButton.click()]);
+ const csv=fs.readFileSync(await filteredDownload.path(),'utf8');assert.ok(csv.includes('2026-01-02'));assert.ok(csv.includes('Synthetic B'));assert.ok(!csv.includes('2026-01-03'));assert.equal(downloads,1);
+ await printButton.click();assert.equal(await page.evaluate(()=>window.__printCalls),1);assert.equal(await page.evaluate(()=>window.__printedRecordCount),1);
+ await page.locator('#report-to').fill('2026-01-04');await page.locator('#report-from').fill('2026-01-04');
+ assert.equal(await dateWarning.count(),0);assert.equal(await csvButton.isEnabled(),true);assert.equal(await printButton.isEnabled(),true);assert.equal(await page.locator('.report-record').count(),0);
+ await page.locator('#report-period').selectOption('all');assert.equal(await page.locator('.report-record').count(),2);
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy-rebuild:v2')).records),stableRecords);
+ // About must always report the exact service worker cache version.
+ const cacheVersion=fs.readFileSync(path.join(root,'sw.js'),'utf8').match(/const CACHE='college-buddy-rebuild-v(\d+)'/);assert.ok(cacheVersion);
+ await page.getByRole('button',{name:'More options',exact:true}).click();await page.locator('dialog [data-action=settings]').click();
+ await page.getByText('Version '+cacheVersion[1]+' · Run by Parvizul',{exact:true}).waitFor();
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+ console.log('PASS invalid dates block export and print, corrected/empty reports, preserved marks and current About version '+width+'px');
  assert.deepEqual(err,[]);await ctx.close();console.log('PASS deleted subject report filter reset, surviving records and CSV '+width+'px');
 }}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
