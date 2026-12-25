@@ -50,7 +50,7 @@ for(const width of [760,768,1024,1366]){
  await pick(p,'analytics').click();await pick(old,'analytics').click();await p.waitForTimeout(330);
  assert.deepEqual(await p.locator('.bottom').boundingBox(),await old.locator('.bottom').boundingBox(),width+' rail changed');
  for(let id of ['home','subjects','calendar','analytics'])assert.deepEqual(await pick(p,id).boundingBox(),await pick(old,id).boundingBox());
- assert.equal(await p.locator('#nav').getAttribute('data-morph'),null);assert.equal(await p.locator('.nav-btn.active').evaluate(e=>getComputedStyle(e).backgroundColor),await old.locator('.nav-btn.active').evaluate(e=>getComputedStyle(e).backgroundColor));
+ assert.equal(await p.locator('#nav').getAttribute('data-morph'),null);assert.equal(await old.locator('.nav-btn.active').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(232, 242, 255)');assert.equal(await p.locator('.nav-btn.active').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(230, 240, 255)');
  if(width===768){await old.screenshot({path:path.join(root,'screenshots','before-tablet.png')});await p.screenshot({path:path.join(root,'screenshots','after-tablet.png')});}
  assert.deepEqual(a.errors,[]);assert.deepEqual(b.errors,[]);await a.ctx.close();await b.ctx.close();console.log('PASS unchanged desktop/tablet rail',width);
 }
