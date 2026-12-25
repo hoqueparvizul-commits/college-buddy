@@ -55,6 +55,8 @@ jobs:
         run: node future-attendance-smoke.cjs
       - name: Verify semester date order and legacy data preservation
         run: node semester-dates-smoke.cjs
+      - name: Verify scheduled classes respect semester bounds
+        run: node class-bounds-smoke.cjs
       - name: Verify Google-only authentication and workspace isolation (synthetic only)
         run: |
           node auth/firebase-mock-test.mjs
