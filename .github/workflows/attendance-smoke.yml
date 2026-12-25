@@ -95,3 +95,24 @@ jobs:
           path: liquid-nav-preview/screenshots/*.png
           if-no-files-found: error
           retention-days: 7
+
+      - name: Verify v28 liquid morph and capture actual animation frames
+        run: |
+          mkdir -p liquid-morph-preview/before liquid-morph-preview/after liquid-morph-preview/screenshots
+          git archive 89e5c6c635dcfac24f336339af9a7c57ba4e07ef | tar -x -C liquid-morph-preview/before
+          git archive HEAD | tar -x -C liquid-morph-preview/after
+          cp liquid-morph-preview.cjs liquid-morph-preview/run.cjs
+          node liquid-morph-preview/run.cjs
+          if command -v ffmpeg >/dev/null 2>&1; then
+            for theme in light dark; do
+              ffmpeg -hide_banner -loglevel error -framerate 14 -i "liquid-morph-preview/screenshots/${theme}-motion-%02d.png" -vf "scale=320:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse=dither=sierra2_4a" -loop 0 "liquid-morph-preview/screenshots/${theme}-liquid-morph.gif"
+            done
+          fi
+      - name: Save v28 actual silent navigation previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: college-buddy-v28-liquid-morph
+          path: liquid-morph-preview/screenshots/*
+          if-no-files-found: error
+          retention-days: 7
