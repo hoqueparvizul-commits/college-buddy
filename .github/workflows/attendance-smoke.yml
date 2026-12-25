@@ -63,6 +63,8 @@ jobs:
         run: node duplicate-class-smoke.cjs
       - name: Verify initial and changed marks appear in attendance history
         run: node attendance-history-smoke.cjs
+      - name: Verify absence correction opens its existing note
+        run: node correction-note-smoke.cjs
       - name: Verify Google-only authentication and workspace isolation (synthetic only)
         run: |
           node auth/firebase-mock-test.mjs
