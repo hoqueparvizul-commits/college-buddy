@@ -61,6 +61,8 @@ jobs:
         run: node report-filter-smoke.cjs
       - name: Verify duplicate weekly classes cannot inflate attendance sessions
         run: node duplicate-class-smoke.cjs
+      - name: Verify initial and changed marks appear in attendance history
+        run: node attendance-history-smoke.cjs
       - name: Verify Google-only authentication and workspace isolation (synthetic only)
         run: |
           node auth/firebase-mock-test.mjs
