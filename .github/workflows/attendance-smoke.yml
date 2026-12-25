@@ -59,6 +59,8 @@ jobs:
         run: node class-bounds-smoke.cjs
       - name: Verify removed subject does not silently filter attendance reports
         run: node report-filter-smoke.cjs
+      - name: Verify duplicate weekly classes cannot inflate attendance sessions
+        run: node duplicate-class-smoke.cjs
       - name: Verify Google-only authentication and workspace isolation (synthetic only)
         run: |
           node auth/firebase-mock-test.mjs
