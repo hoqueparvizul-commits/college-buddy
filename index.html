@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f5f7fb"><meta name="description" content="College Buddy, your attendance and academic companion."><title>College Buddy · Academic Companion</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
-/* College Buddy v27 · a quieter attendance workspace, no external assets. */
+/* College Buddy v28 · a quieter attendance workspace, no external assets. */
 *{box-sizing:border-box}
 :root{--bg:#f5f7fb;--card:#fff;--fg:#172234;--muted:#58697d;--soft:#f0f4f9;--brand:#1768ce;--brand2:#1153a7;--accent-soft:#e8f2ff;--action:#1768ce;--line:#e2e9f1;--green:#176f52;--red:#b43246;--amber:#94600d;--shadow:0 4px 16px #16345b06;--ring:#1768ce;--hero-start:#f6fbff;--hero-end:#e7f1ff;--hero-track:#d1e4fd;--rail-width:208px;--radius:18px;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;color:var(--fg);background:var(--bg);color-scheme:light;-webkit-font-smoothing:antialiased}
 [data-theme=dark]{--bg:#171717;--card:#202124;--fg:#f4f5f7;--muted:#b1b8c3;--soft:#292c32;--brand:#83b9ff;--brand2:#b4d5ff;--accent-soft:#253853;--action:#1768ce;--line:#323740;--green:#82dbb8;--red:#ffa6af;--amber:#f5cd83;--shadow:0 4px 16px #0002;--ring:#83b9ff;--hero-start:#242f40;--hero-end:#1c2b3f;--hero-track:#344966;color-scheme:dark}
@@ -28,30 +28,38 @@ dialog{border:1px solid var(--line);border-radius:22px;width:min(calc(100% - 24p
 main.home-view{padding-top:10px}.dashboard-grid{gap:12px}.home-semester-label{font-size:.72rem;font-weight:700;color:var(--brand);background:var(--card);padding:5px 8px;border-radius:8px;white-space:nowrap}.dashboard-grid .hero-rate .no-marks{font-size:clamp(1.35rem,5vw,2rem);line-height:1.15;letter-spacing:-.035em}.dashboard-grid .hero-row{margin:4px 0 12px}.daily-empty{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;color:var(--muted);background:var(--soft);font-size:.85rem}.daily-empty .icon{width:24px;height:24px;color:var(--brand)}.dashboard-grid .planner-summary .attendance-tools{margin-bottom:0}.dashboard-grid .semester-card>.muted{margin-bottom:9px}
 @media(min-width:760px){main.home-view{padding-top:14px}}
 @media(min-width:1024px){.dashboard-grid{gap:16px}}
-/* College Buddy liquid navigation prototype: mobile only; original rail untouched. */
+/* College Buddy liquid material navigation: mobile only; original rail untouched. */
 @media(max-width:759.98px){
-  .bottom{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));max-width:452px;margin-inline:auto;padding:4px;border:1px solid var(--line);border-radius:30px;background:var(--card);box-shadow:var(--shadow)}
+  .bottom{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(9px + env(safe-area-inset-bottom));max-width:452px;margin-inline:auto;padding:4px;border:1px solid color-mix(in srgb,var(--line) 75%,var(--card));border-radius:32px;background:var(--card);box-shadow:0 5px 24px color-mix(in srgb,var(--fg) 13%,transparent),inset 0 1px 0 color-mix(in srgb,var(--card) 85%,transparent);overflow:clip}
   @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-    .bottom{background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+    .bottom{background:color-mix(in srgb,var(--card) 78%,transparent);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
   }
   .bottom>.nav-inner{position:relative;isolation:isolate;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
   .bottom .nav-btn{position:relative;z-index:1;min-height:56px;border-radius:999px;padding:5px 2px;gap:3px}
   @supports selector(:has(*)){
     .bottom:has(>.nav-inner:empty){display:none}
-    .bottom .nav-inner::before{content:"";position:absolute;z-index:0;pointer-events:none;inset-block:2px;left:2px;width:calc(25% - 4px);border-radius:999px;background:var(--accent-soft);transform:translateX(0);opacity:0;transition:transform 260ms cubic-bezier(.22,.8,.25,1),opacity 150ms ease}
+    .bottom .nav-inner::before{content:"";box-sizing:border-box;position:absolute;z-index:0;pointer-events:none;inset-block:2px;left:2px;width:calc(25% - 4px);border-radius:999px;background:linear-gradient(155deg,color-mix(in srgb,var(--accent-soft) 72%,var(--card)),var(--accent-soft) 60%,color-mix(in srgb,var(--accent-soft) 88%,var(--brand)));border:1px solid color-mix(in srgb,var(--brand) 20%,transparent);box-shadow:inset 0 1px 1px color-mix(in srgb,var(--card) 82%,transparent),0 2px 5px color-mix(in srgb,var(--brand) 13%,transparent);transform:translateX(0);opacity:0;transition:transform 288ms cubic-bezier(.20,.72,.25,1.04),opacity 150ms ease}
     .bottom .nav-inner:has(>.nav-btn.active)::before{opacity:1}
     .bottom .nav-inner:has(>.nav-btn.active[data-id="subjects"])::before{transform:translateX(calc(100% + 4px))}
     .bottom .nav-inner:has(>.nav-btn.active[data-id="calendar"])::before{transform:translateX(calc(200% + 8px))}
     .bottom .nav-inner:has(>.nav-btn.active[data-id="analytics"])::before{transform:translateX(calc(300% + 12px))}
     .bottom .nav-btn.active{background:transparent}
+    .bottom #nav[data-morph="right"]::before{animation:cb-liquid-right 288ms cubic-bezier(.2,.7,.3,1) both;transform-origin:right center}
+    .bottom #nav[data-morph="left"]::before{animation:cb-liquid-left 288ms cubic-bezier(.2,.7,.3,1) both;transform-origin:left center}
+    .bottom #nav[data-morph]>.nav-btn.active .icon{animation:cb-liquid-icon 288ms cubic-bezier(.2,.7,.3,1) both}
+    @keyframes cb-liquid-right{0%{scale:1 1;border-radius:999px}32%{scale:1.45 .78;border-radius:60% 46% 46% 60% / 58% 48% 48% 58%}66%{scale:.92 1.08;border-radius:45% 56% 56% 45% / 50% 55% 55% 50%}100%{scale:1 1;border-radius:999px}}
+    @keyframes cb-liquid-left{0%{scale:1 1;border-radius:999px}32%{scale:1.45 .78;border-radius:46% 60% 60% 46% / 48% 58% 58% 48%}66%{scale:.92 1.08;border-radius:56% 45% 45% 56% / 55% 50% 50% 55%}100%{scale:1 1;border-radius:999px}}
+    @keyframes cb-liquid-icon{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-2px) scale(1.13)}75%{transform:translateY(0) scale(.98)}100%{transform:translateY(0) scale(1)}}
   }
 }
 @media(max-width:759.98px) and (prefers-reduced-motion:reduce){
   .bottom .nav-inner::before{transition:none}
+  .bottom #nav[data-morph]::before,.bottom #nav[data-morph]>.nav-btn.active .icon{animation:none}
 }
 @media(max-width:759.98px) and (forced-colors:active){
   .bottom{background:Canvas;backdrop-filter:none;-webkit-backdrop-filter:none}
   .bottom .nav-inner::before{display:none}
+  .bottom #nav[data-morph]>.nav-btn.active .icon{animation:none}
   .bottom .nav-btn.active{color:Highlight;background:Canvas;outline:2px solid Highlight;outline-offset:-3px}
 }
 </style></head><body>
@@ -202,8 +210,9 @@ function analytics(){let rows=statsRows();return '<div class="section-title"><h2
 function pendingId(rows){let h=2166136261;for(let c of JSON.stringify(rows.map(x=>[x.date,x.slots.map(s=>s.id).sort()]))){h=Math.imul(h^c.charCodeAt(0),16777619)}return (h>>>0).toString(36)}
 function notices(){let n=[];state.subjects.forEach(x=>{let st=stats(state.records,x.id);if(st.total&&st.percent<x.target)n.push({id:'risk:'+x.id+':'+st.present+':'+st.total,title:x.name+' attendance below target',desc:fmt(st.percent)+' · Target '+x.target+'%',to:'subjects'})});let pending=reviewPending();if(pending?.length){let count=pending.reduce((m,x)=>m+x.slots.length,0);n.push({id:'pending:'+pendingId(pending),title:'Review unmarked scheduled classes',desc:count+' pending across '+pending.length+' dates · not counted as absences',to:'attendance-review'})}return n}
 function setRail(){document.body.classList.toggle('rail-collapsed',railCollapsed);$('rail-toggle').innerHTML=icon('rail');$('rail-toggle').setAttribute('aria-expanded',String(!railCollapsed));$('rail-toggle').setAttribute('aria-label',railCollapsed?'Expand sidebar':'Collapse sidebar');}
-function render(){$('view').classList.toggle('home-view',accountEditable&&tab==='home');if(!accountEditable){$('view').innerHTML='<div class="account-gate"><div id="account-panel"></div></div>';$('nav').innerHTML='';$('bell').disabled=true;$('more').disabled=true;updateAccountPanel();return;} $('bell').disabled=false;$('more').disabled=false;setTheme();setRail();$('logo').innerHTML='<img src="./icon.svg?v=7" width="38" height="38" alt="">';$('bell').innerHTML=icon('bell')+(notices().some(n=>!state.readNotices.includes(n.id))?'<span class="badge-dot"></span>':'');$('more').innerHTML=icon('more');$('close').innerHTML=icon('x');$('view').innerHTML=(storageFailed?'<p class="notice">Storage unavailable. Export a backup before closing.</p>':'')+({home,subjects,calendar,analytics,settings:settingsPage,profile:profilePage,reports:reportPage,corrections:correctionsPage}[tab]||home)();$('nav').innerHTML=[['home','Home','home'],['subjects','Subjects','book'],['calendar','Calendar','calendar'],['analytics','Stats','stats']].map(([k,l,i])=>'<button class="nav-btn '+(tab===k?'active':'')+'" '+(tab===k?'aria-current="page" ':'')+'aria-label="'+l+'" data-action="'+'nav'+'" data-id="'+k+'">'+icon(i)+'<span>'+l+'</span></button>').join('');updateAccountPanel();}
-function navigate(k){if(k==='reports'){k='analytics';reportExpanded=true;}else if(k==='analytics'&&tab!=='corrections'){reportExpanded=false;}tab=k;closeDialog();render();$('view').classList?.remove('page-enter');void $('view').offsetWidth;$('view').classList?.add('page-enter');window.scrollTo(0,0);$('view').focus({preventScroll:true})}
+function render(){$('view').classList.toggle('home-view',accountEditable&&tab==='home');if(!accountEditable){$('view').innerHTML='<div class="account-gate"><div id="account-panel"></div></div>';$('nav').removeAttribute('data-morph');$('nav').innerHTML='';$('bell').disabled=true;$('more').disabled=true;updateAccountPanel();return;} $('bell').disabled=false;$('more').disabled=false;setTheme();setRail();$('logo').innerHTML='<img src="./icon.svg?v=7" width="38" height="38" alt="">';$('bell').innerHTML=icon('bell')+(notices().some(n=>!state.readNotices.includes(n.id))?'<span class="badge-dot"></span>':'');$('more').innerHTML=icon('more');$('close').innerHTML=icon('x');$('view').innerHTML=(storageFailed?'<p class="notice">Storage unavailable. Export a backup before closing.</p>':'')+({home,subjects,calendar,analytics,settings:settingsPage,profile:profilePage,reports:reportPage,corrections:correctionsPage}[tab]||home)();$('nav').innerHTML=[['home','Home','home'],['subjects','Subjects','book'],['calendar','Calendar','calendar'],['analytics','Stats','stats']].map(([k,l,i])=>'<button class="nav-btn '+(tab===k?'active':'')+'" '+(tab===k?'aria-current="page" ':'')+'aria-label="'+l+'" data-action="'+'nav'+'" data-id="'+k+'">'+icon(i)+'<span>'+l+'</span></button>').join('');updateAccountPanel();}
+let liquidMotionToken=0;
+function navigate(k){if(k==='reports'){k='analytics';reportExpanded=true;}else if(k==='analytics'&&tab!=='corrections'){reportExpanded=false;}const liquidTabs=['home','subjects','calendar','analytics'],from=liquidTabs.indexOf(tab),to=liquidTabs.indexOf(k),nav=$('nav');const motionToken=++liquidMotionToken;nav.removeAttribute('data-morph');if(from>=0&&to>=0&&from!==to&&window.matchMedia('(max-width:759.98px) and (prefers-reduced-motion:no-preference)').matches){void nav.offsetWidth;nav.dataset.morph=to>from?'right':'left';setTimeout(()=>{if(motionToken===liquidMotionToken)nav.removeAttribute('data-morph')},305);}tab=k;closeDialog();render();$('view').classList?.remove('page-enter');void $('view').offsetWidth;$('view').classList?.add('page-enter');window.scrollTo(0,0);$('view').focus({preventScroll:true})}
 function openDialog(title,body,mode=''){if(!$('dlg').open)lastFocus=document.activeElement;dialogMode=mode;$('dialog-title').textContent=title;$('dialog-body').innerHTML=body;if(!$('dlg').open)$('dlg').showModal();$('dialog-body').scrollTop=0;}
 function closeDialog(){if($('dlg').open)$('dlg').close()}
 $('dlg').addEventListener('close',()=>{dialogMode='';if(lastFocus?.isConnected)lastFocus.focus();lastFocus=null;});
