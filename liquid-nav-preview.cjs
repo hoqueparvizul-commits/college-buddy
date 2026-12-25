@@ -1,0 +1,82 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const root=__dirname;
+fs.mkdirSync(path.join(root,'screenshots'),{recursive:true});
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'};
+const server=http.createServer((req,res)=>{ const url=new URL(req.url,'http://local');const seg=url.pathname.split('/').filter(Boolean);const scope=seg.shift();if(!['before','after'].includes(scope)){res.writeHead(404);res.end();return}const dir=path.join(root,scope),file=path.resolve(dir,seg.join('/')||'index.html');try{if(!file.startsWith(dir+'/')||!mime[path.extname(file)])throw Error();res.writeHead(200,{'Content-Type':mime[path.extname(file)],'Cache-Control':'no-store'});res.end(fs.readFileSync(file))}catch{res.writeHead(404);res.end()}});
+(async()=>{
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({headless:true,...(process.env.CB_CHROMIUM?{executablePath:process.env.CB_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage']}:{})});
+const MOCK=`
+export const MAX_BYTES=900000;
+export const FIREBASE_UID=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(id);
+export const configured=c=>c.releaseEnabled===true;
+let current=null,listener=null,rows=new Map(),next='syntheticA',calls=[];
+const copy=x=>JSON.parse(JSON.stringify(x));
+window.__fbTest={rows,calls,next(){next='syntheticB'}};
+export async function bootFirebase(){
+ calls.push('boot');
+ const check=id=>{if(id!==current?.uid)throw Error('unauthorized')};
+ return {ready:async()=>{},current:()=>current,subscribe:cb=>{listener=cb;return()=>{listener=null}},
+ signIn:async()=>{calls.push('Google popup');current={uid:next};listener(current)},signOut:async()=>{current=null;listener(null)},
+ verify:async user=>{check(user.uid);return user.uid},
+ backend:async uid=>({read:async id=>{check(id);return rows.has(id)?copy(rows.get(id)):null},
+ create:async(id,payload)=>{check(id);if(rows.has(id))return null;const r={user_id:id,revision:1,payload:copy(payload)};rows.set(id,r);return copy(r)},
+ cas:async(id,rev,payload)=>{check(id);if(rows.get(id)?.revision!==rev)return null;const r={user_id:id,revision:rev+1,payload:copy(payload)};rows.set(id,r);return copy(r)},watch:()=>()=>{} })};
+}
+`;
+const themeState=theme=>({version:2,profile:{name:'Synthetic demonstration',college:'Demo college',semester:'7',target:75,theme},subjects:[{id:'s1',name:'Political Theory',code:'TEST1',target:75},{id:'s2',name:'Public Administration',code:'TEST2',target:75}],records:[{subjectId:'s1',date:'2026-12-22',status:'present'},{subjectId:'s1',date:'2026-12-23',status:'present'},{subjectId:'s2',date:'2026-12-24',status:'absent'}],corrections:[],slots:[],exams:[],tasks:[],holidays:[],marks:[],gpa:[],history:[],semester:{start:'2026-06-08',end:'2026-12-31',first:'2026-06-08',last:'2026-12-31'},readNotices:[],archives:[]});
+const fixture=async(scope,width,theme='light',reduce='no-preference', accountEnabled=false)=>{
+ const ctx=await browser.newContext({viewport:{width,height:844},timezoneId:'Asia/Kolkata',serviceWorkers:'block',reducedMotion:reduce,deviceScaleFactor:1});
+ await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('/auth/firebase-config.mjs'))return r.fulfill({contentType:'text/javascript',body:'export default {releaseEnabled:'+accountEnabled+'}'});if(u.includes('/auth/firebase-adapter.mjs')&&accountEnabled)return r.fulfill({contentType:'text/javascript',body:MOCK});if(!u.startsWith(origin))return r.abort();return r.continue()});
+ await ctx.addInitScript(state=>{localStorage.setItem('college-buddy-rebuild:v2',JSON.stringify(state))},themeState(theme));
+ const page=await ctx.newPage();let errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(origin+'/'+scope+'/');await page.locator('#nav .nav-btn').first().waitFor();await page.waitForTimeout(150);
+ return {ctx,page,errors};
+};
+const bounds=page=>page.locator('.bottom').boundingBox();
+const data=page=>page.evaluate(()=>localStorage.getItem('college-buddy-rebuild:v2'));
+const pill=page=>page.evaluate(()=>{let n=document.querySelector('#nav'),r=n.getBoundingClientRect(),c=getComputedStyle(n,'::before');return {left:r.left+parseFloat(c.left)+(c.transform==='none'?0:new DOMMatrix(c.transform).m41),width:parseFloat(c.width),opacity:c.opacity,transition:c.transitionDuration}});
+try{
+ for(const width of [320,360,390,600,759,760,768,820,1366]){
+  const a=await fixture('after',width), pg=a.page;
+  const initial=await data(pg);
+  assert.equal(await pg.locator('#nav .nav-btn').count(),4);
+  assert.deepEqual(await pg.locator('#nav .nav-btn span').allTextContents(),['Home','Subjects','Calendar','Stats']);
+  const b=await bounds(pg);
+  if(width<760){assert(b.x>=9 && b.x+b.width<=width-9 && b.width<=453,'mobile float bounds');assert(b.y+b.height<=837);for(const nav of await pg.locator('#nav .nav-btn').all()){const x=await nav.boundingBox();assert(x.width>=44&&x.height>=44,'tap target')}}
+  if(width>=760){const old=await fixture('before',width);assert.deepEqual(await bounds(old.page),b,'desktop rail geometry change');for(let i=0;i<4;i++)assert.deepEqual(await old.page.locator('#nav .nav-btn').nth(i).boundingBox(),await pg.locator('#nav .nav-btn').nth(i).boundingBox());assert.equal(await old.page.locator('#nav .nav-btn.active').evaluate(e=>getComputedStyle(e).backgroundColor),await pg.locator('#nav .nav-btn.active').evaluate(e=>getComputedStyle(e).backgroundColor));if(width===768){await old.page.screenshot({path:path.join(root,'screenshots','before-tablet.png')});await pg.screenshot({path:path.join(root,'screenshots','after-tablet.png')})}await old.ctx.close();}
+  for(const label of ['Calendar','Stats','Subjects','Home']){
+   await pg.getByRole('button',{name:label,exact:true}).click();
+   await pg.waitForTimeout(310);
+   assert.equal(await pg.locator('#nav [aria-current=page]').count(),1);
+   assert.equal(await pg.locator('#nav [aria-current=page]').getAttribute('aria-label'),label);
+   if(width<760){const t=await pg.locator('#nav [aria-current=page]').boundingBox(),p=await pill(pg);assert.equal(p.opacity,'1');assert(Math.abs(p.left-t.x-2)<1.5);assert(Math.abs(p.width-t.width+4)<1.5);}
+  }
+  await pg.getByRole('button',{name:'Stats',exact:true}).click();await pg.locator('[data-action=report-toggle]').click();await pg.locator('#attendance-detail').waitFor();
+  await pg.getByRole('button',{name:'Calendar',exact:true}).click();await pg.getByRole('button',{name:'Subjects',exact:true}).click();await pg.getByRole('button',{name:'Stats',exact:true}).click();await pg.waitForTimeout(310);
+  assert.equal(await pg.locator('#nav [aria-current=page]').getAttribute('aria-label'),'Stats');
+  assert.equal(await data(pg),initial,'navigation mutated attendance');
+  if(width<760){await pg.locator('#more').click();await pg.locator('[data-action=settings]').click();await pg.waitForTimeout(310);assert.equal(await pg.locator('#nav [aria-current=page]').count(),0);assert.equal((await pill(pg)).opacity,'0');await pg.getByText('Google account backup is not configured.',{exact:true}).waitFor();assert.equal(await pg.getByRole('button',{name:'Continue with Google'}).count(),0);await pg.getByRole('button',{name:'Home',exact:true}).click();await pg.waitForTimeout(310);assert.equal((await pill(pg)).opacity,'1')}
+  await a.ctx.setOffline(true);await pg.getByRole('button',{name:'Calendar',exact:true}).click();assert.equal(await pg.locator('#nav [aria-current=page]').getAttribute('aria-label'),'Calendar');await a.ctx.setOffline(false);
+  assert.equal(await data(pg),initial);assert.deepEqual(a.errors,[]);await a.ctx.close();console.log('PASS responsive routing/geometry/state',width);
+ }
+ for(const theme of ['light','dark']){
+  const before=await fixture('before',390,theme),after=await fixture('after',390,theme);
+  await before.page.getByRole('button',{name:'Stats',exact:true}).click();await after.page.getByRole('button',{name:'Stats',exact:true}).click();await after.page.waitForTimeout(400);
+  await before.page.screenshot({path:path.join(root,'screenshots','before-mobile-'+theme+'.png')});await after.page.screenshot({path:path.join(root,'screenshots','after-mobile-'+theme+'.png')});
+  assert.deepEqual(before.errors,[]);assert.deepEqual(after.errors,[]);await before.ctx.close();await after.ctx.close();
+ }
+ const reduced=await fixture('after',390,'light','reduce');await reduced.page.getByRole('button',{name:'Stats',exact:true}).click();assert.equal((await pill(reduced.page)).transition,'0s');await reduced.ctx.close();console.log('PASS reduced motion');
+
+ const gate=await fixture('after',390,'light','no-preference',true);
+ const gateOriginal=await data(gate.page);
+ await gate.page.locator('#more').click();await gate.page.locator('[data-action=settings]').click();
+ await gate.page.getByRole('button',{name:'Continue with Google'}).click();
+ await gate.page.getByRole('button',{name:'Back up my existing attendance'}).waitFor();
+ assert.equal(await gate.page.locator('#nav .nav-btn').count(),0,'account gate must hide navigation');
+ assert.equal(await gate.page.locator('.bottom').isVisible(),false,'empty floating nav must be hidden');
+ assert.equal(await data(gate.page),gateOriginal,'account gate modified local data');
+ assert.equal(await gate.page.evaluate(()=>window.__fbTest.rows.size),0,'account gate wrote synthetic data prematurely');
+ assert.deepEqual(gate.errors,[]);await gate.ctx.close();console.log('PASS synthetic active account gate hides nav and retains state');
+}finally{await browser.close();server.close();}
+})().catch(e=>{console.error(e);server.close();process.exitCode=1});
