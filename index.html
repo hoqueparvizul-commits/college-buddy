@@ -76,7 +76,7 @@ main.home-view{padding-top:10px}.dashboard-grid{gap:12px}.home-semester-label{fo
     --glass-panel:linear-gradient(148deg,#203e5bf5,#18324eed 48%,#112944ec);--glass-hero:linear-gradient(135deg,#294966f7,#1a3653f2 42%,#102740f4);--glass-inset:linear-gradient(145deg,#244361f0,#142f4ceb);--glass-field:linear-gradient(155deg,#1a3856f4,#102a46f5);--glass-toolbar:linear-gradient(135deg,#193550ef,#0b213be5);--glass-dialog:linear-gradient(152deg,#203d5afc,#132e49fa);
     --glass-edge:#4b6888;--glass-field-line:#6f92b8;--glass-rim:#b9dcff30;--glass-inner-edge:#88b9ea35;--glass-shadow:0 10px 28px #0004,0 3px 8px #0002,inset 0 1px 0 #a7d0ff32,inset 0 -1px 0 #0003;--glass-control-shadow:inset 0 1px 0 #a9d5ff32,0 2px 7px #0003
   }
-  html{background-color:var(--bg);background-image:var(--glass-canvas);background-repeat:no-repeat}body{background:transparent}
+   :root{background-color:var(--bg);background-image:var(--glass-canvas);background-repeat:no-repeat}body{background:transparent}
   .card,.date-picker{background:var(--card);background-image:var(--glass-panel);border-color:var(--glass-edge);box-shadow:var(--glass-shadow)}
   .card.hero{background:var(--hero-start);background-image:var(--glass-hero);border-color:var(--glass-edge);box-shadow:var(--glass-shadow)}
   .report-in-stats .card{background:var(--card);background-image:var(--glass-inset);box-shadow:inset 0 1px 0 var(--glass-rim)}
@@ -99,8 +99,8 @@ main.home-view{padding-top:10px}.dashboard-grid{gap:12px}.home-semester-label{fo
     @media(min-width:760px){.bottom{background:var(--glass-toolbar);backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25)}}
   }
   @media(prefers-reduced-motion:no-preference){.btn,.mark,.day,.date-row button,.header .icon-btn{transition:transform .14s ease,box-shadow .18s ease}.btn:not(:disabled):active,.mark:not(:disabled):active,.day:not(:disabled):active,.date-row button:not(:disabled):active,.header .icon-btn:not(:disabled):active{transform:scale(.98)}}
-  @media(prefers-reduced-transparency:reduce){html{background:var(--bg)}.header,.bottom,dialog,.dialog-head,.card,.report-in-stats .card,.date-picker,.metric,.hero .metric,.forecast>span,.marks,.stats-segment,.attendance-day-summary,.daily-empty,.notice,.paper-symbol,.student-initial,.header .icon-btn,.date-picker .icon-btn,.calendar-month .icon-btn,.btn:not(.primary),.menu button,.date-row button:not(.selected),.day:not(.selected),input:not([type=checkbox]),select,textarea{background:var(--card);backdrop-filter:none!important;-webkit-backdrop-filter:none!important}dialog::backdrop{backdrop-filter:none}}
-  @media(forced-colors:active){html{background:Canvas}.header,.bottom,dialog,.card,.report-in-stats .card,.date-picker,.metric,.btn,input,select,textarea{box-shadow:none;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+  @media(prefers-reduced-transparency:reduce){:root{background:var(--bg)}.header,.bottom,dialog,.dialog-head,.card,.report-in-stats .card,.date-picker,.metric,.hero .metric,.forecast>span,.marks,.stats-segment,.attendance-day-summary,.daily-empty,.notice,.paper-symbol,.student-initial,.header .icon-btn,.date-picker .icon-btn,.calendar-month .icon-btn,.btn:not(.primary),.menu button,.date-row button:not(.selected),.day:not(.selected),input:not([type=checkbox]),select,textarea{background:var(--card);backdrop-filter:none!important;-webkit-backdrop-filter:none!important}dialog::backdrop{backdrop-filter:none}}
+  @media(forced-colors:active){:root{background:Canvas}.header,.bottom,dialog,.card,.report-in-stats .card,.date-picker,.metric,.btn,input,select,textarea{box-shadow:none;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 }
 
 /* Account entry: standalone professional sign-in, existing Google and guest workspaces unchanged. */
