@@ -17,7 +17,8 @@ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function mountGoogleAccountSettings(container,bridge,{confirm=globalThis.confirm}={}){
  let state=null,busy=false,error='',recovery=null,showRecovery=false;
  const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};
- const button=(title,fn,primary=false)=>{const b=el('button',title);b.type='button';b.className='btn '+(primary?'primary':'subtle');b.disabled=busy;
+ const button=(title,fn,primary=false)=>{const isGoogle=title==='Continue with Google',b=el('button',isGoogle&&busy?'Connecting to Google…':title);b.type='button';b.className='btn '+(primary?'primary':'subtle');b.disabled=busy;
+  if(isGoogle){const mark=el('span','G');mark.className='account-google-mark';mark.setAttribute('aria-hidden','true');b.prepend(mark);b.classList.add('account-google-cta');b.setAttribute('aria-busy',String(busy));}
   b.addEventListener('click',async()=>{if(busy)return;busy=true;error='';render();try{await fn()}catch(e){error=e?.message||'Unable to complete this action'}finally{busy=false;render()}});return b};
  const confirmed=(message,fn)=>async()=>{if(confirm(message))await fn()};
  function download(payload,label){
@@ -41,14 +42,21 @@ export function mountGoogleAccountSettings(container,bridge,{confirm=globalThis.
  }
  function render(){
   if(!state)return;
-  const wrap=el('section');wrap.className='card account-card';
-  wrap.append(el('h3','Google account & backup'));
-  const status=el('p',copy[state.mode]||'Account status unavailable.');status.setAttribute('role','status');wrap.append(status);
+  const entry=!!container.closest('.account-entry'),gate=!!container.closest('.account-gate'),authCard=state.scope==='guest'||gate;
+  const wrap=el('section');wrap.className='card account-card'+(authCard?' account-auth-card':'');
+  if(authCard){
+   const brand=el('div');brand.className='account-auth-brand';const logo=el('img');logo.src='./icon.svg?v=7';logo.alt='';logo.width=68;logo.height=68;
+   const kicker=el('span','College Buddy');kicker.className='account-kicker';
+   const heading=state.scope==='guest'?(state.providers.google?'Sign in to your workspace':'Local workspace'):state.canImport?'Set up your private workspace':state.mode==='auth-unavailable'?'Connection unavailable':state.conflict?'Choose your backup':['checking-session','loading','syncing','signing-out'].includes(state.mode)?'Opening your workspace':'Google account & backup';
+   brand.append(logo,kicker,el(entry||gate?'h1':'h3',heading));wrap.append(brand);
+  }else wrap.append(el('h3','Google account & backup'));
+  const status=el('p',copy[state.mode]||'Account status unavailable.');status.setAttribute('role','status');if(authCard)status.className='account-status-line';wrap.append(status);
   if(state.scope==='guest'){
    recovery=null;showRecovery=false;
    if(state.providers.google){
-    wrap.append(el('p','Sign in or create a private attendance account with Google. Existing guest records will not be uploaded automatically.'));
+    wrap.append(el('p','Sign in or create your private workspace with Google. Keep your attendance and semester workspaces available across devices.'));
     wrap.append(button('Continue with Google',()=>bridge.signInGoogle(),true));
+    const privacy=el('p','Existing guest records will not be uploaded automatically. You choose when to back them up.');privacy.className='account-auth-privacy';wrap.append(privacy);
    }else wrap.append(el('p','Guest records stay on this device. Google sign-in will appear when verified configuration is enabled.'));
    if(state.providers.state==='unavailable')wrap.append(button('Retry connection',()=>bridge.retry()));
   }else{
@@ -83,7 +91,7 @@ export function mountGoogleAccountSettings(container,bridge,{confirm=globalThis.
    if(state.mode!=='signing-out')wrap.append(button('Retry connection',()=>bridge.retry()));
    wrap.append(button('Sign out',async()=>{if(state.dirty&&!confirm('Keep the unsynced attendance draft privately on this device and sign out?'))return;await bridge.signOut({keepPending:state.dirty})}));
   }
-  if(error){const err=el('p',error);err.setAttribute('role','alert');wrap.append(err)}
+  if(error){const err=el('p',error);err.className='account-error';err.setAttribute('role','alert');wrap.append(err)}
   container.replaceChildren(wrap);
  }
  return model=>{state=model;render()};
