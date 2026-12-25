@@ -1,4 +1,4 @@
-const CACHE='college-buddy-rebuild-v28';
+const CACHE='college-buddy-rebuild-v29';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon.svg?v=7','./icon-192.png','./icon-512.png','./auth/app-account.mjs?v=22','./auth/firebase-config.mjs','./auth/firebase-adapter.mjs','./auth/firebase-bridge.mjs','./auth/google-account-settings.mjs','./auth/legacy-recovery.mjs','./auth/legacy-config.mjs','./auth/legacy-recovery-config.mjs','./auth/account-bridge.mjs','./auth/sync-core.mjs?v=18'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('college-buddy-rebuild-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
