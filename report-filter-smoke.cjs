@@ -46,6 +46,35 @@ try{for(const width of bug?[390]:[390,768,1363]){
  assert.equal(await dateWarning.count(),0);assert.equal(await csvButton.isEnabled(),true);assert.equal(await printButton.isEnabled(),true);assert.equal(await page.locator('.report-record').count(),0);
  await page.locator('#report-period').selectOption('all');assert.equal(await page.locator('.report-record').count(),2);
  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy-rebuild:v2')).records),stableRecords);
+ // v39: a correctly configured future semester has not begun, not an invalid range.
+ const dated=await page.evaluate(()=>({now:today(),tomorrow:addDays(today(),1),end:addDays(today(),30)}));
+ const setSemester=async start=>{
+  await page.getByRole('button',{name:'More options',exact:true}).click();
+  await page.locator('dialog [data-action=settings]').click();
+  await page.locator('[data-action=semester]').click();
+  const form=page.locator('form[data-form=semester]');
+  await form.locator('[name=start]').fill(start);
+  await form.locator('[name=end]').fill(dated.end);
+  await form.getByRole('button',{name:'Save',exact:true}).click();
+  await page.getByRole('button',{name:'Stats',exact:true}).click();
+  if(!await page.locator('#report-period').count())await page.locator('[data-action=report-toggle]').click();
+  await page.locator('#report-period').selectOption('semester');
+ };
+ await setSemester(dated.tomorrow);
+ const futureMessage=page.locator('#attendance-detail [role=status]').filter({hasText:'This semester begins'});
+ await futureMessage.waitFor();
+ assert.equal(await dateWarning.count(),0);assert.equal(await page.locator('.report-record').count(),0);
+ assert.equal(await csvButton.isEnabled(),false);assert.equal(await printButton.isEnabled(),false);
+ assert.equal(await page.locator('#attendance-detail').getByRole('heading',{name:'Weekly trend',exact:true}).count(),0);
+ await page.evaluate(()=>{downloadAttendanceReport();printReport()});
+ assert.equal(await page.evaluate(()=>window.__printCalls),1);assert.equal(downloads,1);
+ await page.locator('#report-period').selectOption('all');assert.equal(await page.locator('.report-record').count(),2);
+ assert.equal(await csvButton.isEnabled(),true);
+ await setSemester(dated.now);assert.equal(await futureMessage.count(),0);assert.equal(await dateWarning.count(),0);
+ assert.equal(await csvButton.isEnabled(),true);assert.equal(await printButton.isEnabled(),true);
+ assert.equal(await page.locator('.report-record').count(),stableRecords.filter(r=>r.date===dated.now).length);
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy-rebuild:v2')).records),stableRecords);
+ console.log('PASS valid future semester state, disabled premature report, start-today boundary, preserved all-time records '+width+'px');
  // About must always report the exact service worker cache version.
  const cacheVersion=fs.readFileSync(path.join(root,'sw.js'),'utf8').match(/const CACHE='college-buddy-rebuild-v(\d+)'/);assert.ok(cacheVersion);
  await page.getByRole('button',{name:'More options',exact:true}).click();await page.locator('dialog [data-action=settings]').click();
