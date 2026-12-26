@@ -73,6 +73,7 @@ jobs:
       - name: Verify Google-only authentication and workspace isolation (synthetic only)
         run: |
           node auth/firebase-mock-test.mjs
+          node auth/strict-import-dates-test.mjs
           node auth/google-browser-smoke.cjs
       - name: Save synthetic screenshots
         if: always()
