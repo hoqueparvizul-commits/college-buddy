@@ -79,6 +79,15 @@ jobs:
           node auth/firebase-mock-test.mjs
           node auth/strict-import-dates-test.mjs
           node auth/google-browser-smoke.cjs
+      - name: Save signed-out and account settings synthetic screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: attendwise-v38-account-polish
+          path: account-polish-preview/*.png
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Save synthetic screenshots
         if: always()
         uses: actions/upload-artifact@v4
