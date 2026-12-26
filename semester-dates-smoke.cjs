@@ -1,4 +1,6 @@
 'use strict';
+// Synthetic authenticated UI fixture used only in intercepted test requests.
+const SYNTHETIC_WORKSPACE_MODULE = 'const payload=readGuestSafely();connectAccount({save:async value=>localStorage.setItem("college-buddy-rebuild:v2",JSON.stringify(value))},container=>model=>{container.textContent="Synthetic authenticated workspace"});accountSwitch({scope:"account",payload,editable:true});accountStatus({scope:"account",mode:"synced",signedIn:true});';
 // Exact app entry point, synthetic data only. Real auth and external network blocked.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const root=path.resolve(process.env.CB_ROOT||__dirname),bug=process.env.CB_EXPECT_SEMESTER_BUG==='1';
@@ -8,7 +10,7 @@ const browser=await chromium.launch({headless:true,...(process.env.CB_CHROMIUM?{
 try{for(const width of bug?[390]:[390,1024]){
  const ctx=await browser.newContext({viewport:{width,height:900},timezoneId:'Asia/Kolkata',serviceWorkers:'block'}),page=await ctx.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- await page.route('**/*',route=>{let url=route.request().url();if(url.endsWith('/auth/firebase-config.mjs'))return route.fulfill({contentType:'text/javascript',body:'export default {releaseEnabled:false}'});if(!url.startsWith(origin))return route.abort();return route.continue()});
+ await page.route('**/*',route=>{let url=route.request().url();if(url.includes('/auth/app-account.mjs'))return route.fulfill({contentType:'text/javascript',body:SYNTHETIC_WORKSPACE_MODULE});if(!url.startsWith(origin))return route.abort();return route.continue()});
  await page.addInitScript(()=>{
   const now=new Date(),date=n=>{const d=new Date(now);d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
   const subjects=[{id:'paper',name:'Synthetic Political Theory',code:'P1',target:75}],slots=[{id:'class',subjectId:'paper',day:now.getDay(),start:'09:00',end:'10:00',room:'1'}],make=n=>Array.from({length:n},(_,i)=>({subjectId:'paper',date:date(-i-1),status:i%3?'present':'absent'}));

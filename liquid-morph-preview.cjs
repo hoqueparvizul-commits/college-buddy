@@ -1,4 +1,5 @@
 'use strict';
+const SYNTHETIC_WORKSPACE_MODULE = 'const payload=readGuestSafely();connectAccount({save:async value=>localStorage.setItem("college-buddy-rebuild:v2",JSON.stringify(value))},container=>model=>{container.textContent="Synthetic authenticated workspace"});accountSwitch({scope:"account",payload,editable:true});accountStatus({scope:"account",mode:"synced",signedIn:true});';
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const root=__dirname;
 fs.mkdirSync(path.join(root,'screenshots'),{recursive:true});
@@ -10,7 +11,7 @@ const browser=await chromium.launch({headless:true,...(process.env.CB_CHROMIUM?{
 const themeState=theme=>({version:2,profile:{name:'Synthetic demonstration',college:'Demo college',semester:'7',target:75,theme},subjects:[{id:'s1',name:'Political Theory',code:'TEST1',target:75},{id:'s2',name:'Public Administration',code:'TEST2',target:75}],records:[{subjectId:'s1',date:'2026-12-22',status:'present'},{subjectId:'s1',date:'2026-12-23',status:'present'},{subjectId:'s2',date:'2026-12-24',status:'absent'}],corrections:[],slots:[],exams:[],tasks:[],holidays:[],marks:[],gpa:[],history:[],semester:{start:'2026-06-08',end:'2026-12-31',first:'2026-06-08',last:'2026-12-31'},readNotices:[],archives:[]});
 const fixture=async(scope,width,theme='light',reduce='no-preference', accountEnabled=false)=>{
  const ctx=await browser.newContext({viewport:{width,height:844},timezoneId:'Asia/Kolkata',serviceWorkers:'block',reducedMotion:reduce,deviceScaleFactor:1});
- await ctx.route('**/*',r=>{const u=r.request().url();if(u.includes('/auth/firebase-config.mjs'))return r.fulfill({contentType:'text/javascript',body:'export default {releaseEnabled:'+accountEnabled+'}'});if(!u.startsWith(origin))return r.abort();return r.continue()});
+ await ctx.route('**/*',r=>{const u=r.request().url();if(scope==='after'&&!accountEnabled&&u.includes('/auth/app-account.mjs'))return r.fulfill({contentType:'text/javascript',body:SYNTHETIC_WORKSPACE_MODULE});if(u.includes('/auth/firebase-config.mjs'))return r.fulfill({contentType:'text/javascript',body:'export default {releaseEnabled:'+accountEnabled+'}'});if(!u.startsWith(origin))return r.abort();return r.continue()});
  await ctx.addInitScript(state=>{localStorage.setItem('college-buddy-rebuild:v2',JSON.stringify(state))},themeState(theme));
  const page=await ctx.newPage();let errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(origin+'/'+scope+'/');await page.locator('#nav .nav-btn').first().waitFor();await page.waitForTimeout(150);
  return {ctx,page,errors};

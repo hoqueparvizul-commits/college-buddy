@@ -6,7 +6,7 @@ export const FIREBASE_UID=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.tes
 const URLBASE='./vendor/firebase/';
 export function configured(c){
  if(c?.releaseEnabled!==true||!c?.apiKey||!c?.appId)return false;
- if(c.projectId!==FIREBASE_PROJECT||c.authDomain!==FIREBASE_AUTH_DOMAIN||!/^AIza[A-Za-z0-9_-]{20,60}$/.test(c.apiKey)||!/^1:\d+:web:[a-f0-9]+$/i.test(c.appId))throw Error('Invalid College Buddy Firebase configuration');
+ if(c.projectId!==FIREBASE_PROJECT||c.authDomain!==FIREBASE_AUTH_DOMAIN||!/^AIza[A-Za-z0-9_-]{20,60}$/.test(c.apiKey)||!/^1:\d+:web:[a-f0-9]+$/i.test(c.appId))throw Error('Invalid AttendWise Firebase configuration');
  return true;
 }
 export async function bootFirebase(c,load=path=>import(URLBASE+path)){
@@ -21,8 +21,14 @@ export async function bootFirebase(c,load=path=>import(URLBASE+path)){
  const getDB=()=>dbApiPromise??=(async()=>{const f=await load('firebase-firestore.js');return {f,db:f.initializeFirestore(app,{localCache:f.memoryLocalCache()})}})();
  const verify=async user=>{
   if(!user||!FIREBASE_UID(user.uid)||user.isAnonymous||auth.currentUser?.uid!==user.uid)throw Error('No Google account');
-  await b.reload(user);
-  const token=await b.getIdTokenResult(user,true);
+  // Only a Firebase-restored user can reopen a private local journal offline; no app flag.
+  let token;
+  try{await b.reload(user);token=await b.getIdTokenResult(user,true)}
+  catch(error){
+   if(error?.code!=='auth/network-request-failed')throw error;
+   token=await b.getIdTokenResult(user,false);
+   if(!Number.isFinite(Date.parse(token.expirationTime))||Date.parse(token.expirationTime)<=Date.now())throw Error('Google session has expired');
+  }
   if(auth.currentUser?.uid!==user.uid||token.signInProvider!=='google.com'||token.claims.email_verified!==true||user.emailVerified!==true||!user.providerData.some(p=>p.providerId==='google.com'))throw Error('Google session could not be verified');
   return user.uid;
  };

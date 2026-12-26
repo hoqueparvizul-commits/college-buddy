@@ -17,8 +17,8 @@ const sdkAuth={
  initializeAuth(app,opts){assert.equal(opts.persistence.length,3);return auth},
  indexedDBLocalPersistence:{},browserLocalPersistence:{},browserSessionPersistence:{},browserPopupRedirectResolver:{},
  GoogleAuthProvider:class{setCustomParameters(v){calls.push(v)}},
- reload:async u=>{if(!online)throw Error('offline');assert.equal(u.uid,auth.currentUser.uid)},
- getIdTokenResult:async u=>{listener?.(u);return {signInProvider:'google.com',claims:{email_verified:true}}},
+ reload:async u=>{if(!online)throw Object.assign(Error('offline'),{code:'auth/network-request-failed'});assert.equal(u.uid,auth.currentUser.uid)},
+ getIdTokenResult:async u=>{listener?.(u);return {signInProvider:'google.com',claims:{email_verified:true},expirationTime:new Date(Date.now()+3600000).toISOString()}},
  onIdTokenChanged(a,cb){listener=cb;return()=>listener=null},
  signInWithPopup:async(a,provider)=>{calls.push('google-popup');auth.currentUser=uidUser(next);listener(auth.currentUser);return {user:auth.currentUser}},
  signOut:async()=>{auth.currentUser=null;listener(null)}
@@ -38,10 +38,10 @@ guest.records=Array.from({length:600},(_,i)=>({subjectId:'test',date:new Date(Da
 const archive={...cp(fresh()),subjects:cp(guest.subjects),records:Array.from({length:144},(_,i)=>({subjectId:'test',date:new Date(Date.UTC(2023,0,1+i)).toISOString().slice(0,10),status:'present'}))};
 delete archive.profile;delete archive.version;delete archive.archives;guest.archives=[{id:'6',data:archive}];assert(validate(guest));
 const baseline=JSON.stringify(guest);let view,states=[],locks=new Set();
-const bridge=new FirebaseBridge({config,storage,clientFactory:c=>bootFirebase(c,loader),validate,upgrade,fresh,readGuest:()=>guest,
+let bridge=new FirebaseBridge({config,storage,clientFactory:c=>bootFirebase(c,loader),validate,upgrade,fresh,readGuest:()=>guest,
  switchView:v=>{view=v},onStatus:s=>states.push(s),
  lock:async id=>{if(locks.has(id))return null;locks.add(id);return()=>locks.delete(id)}});
-await bridge.start();assert.equal(view.scope,'guest');assert.equal(rows.size,0);
+await bridge.start();assert.equal(view.scope,'locked');assert.equal(view.editable,false);assert.equal(rows.size,0);
 await bridge.signInGoogle();await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));
 assert.equal(view.scope,'account');assert.equal(view.payload,null);assert.equal(rows.size,0);assert.throws(()=>bridge.importGuest(),/Confirm/);
 await bridge.importGuest({confirmed:true});
@@ -49,11 +49,20 @@ assert.equal(JSON.parse(rows.get(A).payload).records.length,600);
 assert.equal(JSON.parse(rows.get(A).payload).archives[0].data.records.length,144);
 assert.equal(JSON.parse(rows.get(A).payload).profile.roll,undefined);assert.equal(JSON.stringify(guest),baseline);
 assert.equal(bridge.mode,'synced');assert(calls.includes('google-popup'));
+// Restart an authenticated session while network is unavailable. Only Firebase's restored user
+// and valid cached token authorize the matching UID-scoped local journal.
+bridge.close();online=false;
+const resumed=new FirebaseBridge({config,storage,clientFactory:c=>bootFirebase(c,loader),validate,upgrade,fresh,readGuest:()=>guest,switchView:v=>{view=v},lock:async()=>()=>{}});
+await resumed.start();assert.equal(view.scope,'account');assert.equal(view.editable,true);assert.equal(view.payload.records.length,600);assert.equal(resumed.mode,'offline-or-error');resumed.close();online=true;
+assert.equal(await (await bootFirebase(config,loader)).verify(auth.currentUser),A);
+bridge=new FirebaseBridge({config,storage,clientFactory:c=>bootFirebase(c,loader),validate,upgrade,fresh,readGuest:()=>guest,switchView:v=>{view=v},onStatus:s=>states.push(s),lock:async id=>{if(locks.has(id))return null;locks.add(id);return()=>locks.delete(id)}});
+await bridge.start();assert.equal(view.scope,'account');
+
 const edit=cp(view.payload);edit.records.push({subjectId:'test',date:'2026-12-24',status:'present'});
 await bridge.save(edit);assert.equal(rows.get(A).revision,2);
 online=false;const pending=cp(view.payload);pending.records.push({subjectId:'test',date:'2026-12-25',status:'absent'});await bridge.save(pending);
 assert.equal(bridge.mode,'offline-or-error');assert.equal(rows.get(A).revision,2);
-await assert.rejects(()=>bridge.signOut(),/unsynced/);await bridge.signOut({keepPending:true});assert.equal(view.scope,'guest');assert.equal(JSON.stringify(guest),baseline);
+await assert.rejects(()=>bridge.signOut(),/unsynced/);await bridge.signOut({keepPending:true});assert.equal(view.scope,'locked');assert.equal(view.editable,false);assert.equal(JSON.stringify(guest),baseline);
 online=true;next=B;await bridge.signInGoogle();await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));
 assert.equal(view.payload,null);await bridge.importGuest({confirmed:true,blank:true});assert.equal(JSON.parse(rows.get(B).payload).records.length,0);
 assert.equal(JSON.parse(rows.get(A).payload).records.length,601);await bridge.signOut();
@@ -62,7 +71,7 @@ const remote=rows.get(A),rp=JSON.parse(remote.payload);rp.records.push({subjectI
 const conflict=cp(view.payload);conflict.records.push({subjectId:'test',date:'2026-12-27',status:'absent'});await bridge.save(conflict);assert.equal(bridge.mode,'conflict');
 await bridge.resolve('use-cloud');assert.equal(bridge.mode,'synced');assert.equal(view.payload.records.at(-1).date,'2026-12-26');assert(storageRows.has('college-buddy:firebase:v1:'+A+':conflict-recovery'));
 assert.equal(JSON.stringify(guest),baseline);await bridge.signOut();assert.equal(locks.size,0);
-assert.equal(bridge.mode,'guest');assert(!watcher);
+assert.equal(bridge.mode,'sign-in-required');assert(!watcher);
 const test=firestoreTransport(store,{},A,()=>false);await assert.rejects(()=>test.read(A),/changed/);
 const mods=await Promise.all([import('./vendor/firebase/firebase-app.js'),import('./vendor/firebase/firebase-auth.js'),import('./vendor/firebase/firebase-firestore.js')]);
 assert.equal(typeof mods[0].initializeApp,'function');assert.equal(typeof mods[1].signInWithPopup,'function');assert.equal(typeof mods[2].runTransaction,'function');
