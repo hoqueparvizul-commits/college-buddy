@@ -1,5 +1,5 @@
 import {AttendanceSync} from './sync-core.mjs?v=18';
-import {attendanceProjection,cloudValidator,holdWorkspaceLock} from './account-bridge.mjs';
+import {attendanceProjection,cloudValidator,holdWorkspaceLock} from './account-bridge.mjs?v=37';
 import {configured,bootFirebase,FIREBASE_UID,MAX_BYTES} from './firebase-adapter.mjs?v=33';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const scopeKey='college-buddy:firebase:v1:';

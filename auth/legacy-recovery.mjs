@@ -1,7 +1,7 @@
 // Old Supabase/GitHub workspace may be exported, never edited by v18.
 // This recovery helper is loaded only after explicit request inside a verified Google account.
 import oldConfig from './legacy-config.mjs';
-import {bootOfficialClient,checkConfig,SITE_URL,cloudValidator} from './account-bridge.mjs';
+import {bootOfficialClient,checkConfig,SITE_URL,cloudValidator} from './account-bridge.mjs?v=37';
 const UID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function legacyRecovery({validate,upgrade,storage,clientFactory=bootOfficialClient,allowLegacyOAuth=false}){
  let client;
