@@ -60,8 +60,10 @@ jobs:
         run: node semester-dates-smoke.cjs
       - name: Verify scheduled classes respect semester bounds
         run: node class-bounds-smoke.cjs
-      - name: Verify removed subject does not silently filter attendance reports
-        run: node report-filter-smoke.cjs
+      - name: Verify subject filters, future-semester report state and date boundaries
+        run: |
+          node report-future-semester-test.cjs
+          node report-filter-smoke.cjs
       - name: Verify recurring timetable effective dates and historical attendance preservation
         run: |
           node auth/timetable-effective-date-test.mjs
