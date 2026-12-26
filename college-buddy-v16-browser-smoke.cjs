@@ -88,8 +88,8 @@ async function main(){
   await page.evaluate(()=>dispatchEvent(new Event('beforeprint')));assert.equal(await page.locator('.report-record').count(),744);assert.equal(await page.locator('.report-page-controls').count(),0);
   await page.evaluate(()=>dispatchEvent(new Event('afterprint')));assert.equal(await page.locator('.report-record').count(),50);assert((await page.locator('#report-page-status-top').textContent()).includes('51–100 of 744'));
   await page.locator('[data-action=report-toggle]').click();assert.equal(await page.locator('.report-record').count(),0);
-  // Settings theme toggle and dark-mode layout on every screen.
-  await page.locator('#more').click();await page.locator('dialog button[data-action=settings]').click();await page.locator('form[data-form=theme] select').selectOption('dark');await page.locator('form[data-form=theme] button[type=submit]').click();
+  // Fixed dark-only appearance and unchanged legacy profile preference on every screen.
+  await page.locator('#more').click();await page.locator('dialog button[data-action=settings]').click();assert.equal(await page.locator('form[data-form=theme]').count(),0);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy-rebuild:v2')).profile.theme),'light');
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');await checkLayout(page,width,'dark settings');
   for(const v of ['home','subjects','calendar','analytics']){await go(page,v);await checkLayout(page,width,'dark '+v)}
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy-rebuild:v2')).records.length),744);

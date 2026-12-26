@@ -42,7 +42,7 @@ for(const theme of ['light','dark'])for(const width of [390,820,1366]){
  assert.equal(await page.locator('.account-auth-brand .account-kicker').innerText(),'AttendWise');
  assert.equal(await page.locator('.account-auth-brand .account-byline').innerText(),'Run by Parvizul');
  assert.equal(await page.locator('#nav .nav-btn').count(),0);assert.equal(await page.locator('.header').isVisible(),false);assert.equal(await page.getByRole('button',{name:'Continue as guest'}).count(),0);
- assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),theme);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+ assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'dark');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
  // Failed login stays locked; no local flag or query-string bypass.
  await page.evaluate(()=>window.__fbTest.fail());await page.getByRole('button',{name:'Continue with Google'}).click();await page.getByRole('alert').waitFor();
  assert.equal(await page.locator('#nav .nav-btn').count(),0);await page.getByRole('button',{name:'Continue with Google'}).click();
@@ -55,6 +55,7 @@ for(const theme of ['light','dark'])for(const width of [390,820,1366]){
  await page.getByText('Cloud backup verified.',{exact:true}).waitFor();
  assert.equal(await page.locator('.brandtext h1').innerText(),'AttendWise');
  assert.equal(await page.locator('.brandtext small').innerText(),'Run by Parvizul');
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');assert.equal(await page.locator('form[data-form=theme]').count(),0);assert.equal(await page.evaluate(()=>document.querySelector('meta[name=theme-color]').content),'#171717');
  await page.getByRole('heading',{name:'About AttendWise',exact:true}).waitFor();
  await page.locator('[data-action=menu]').click();await page.locator('dialog [data-action=share-app]').click();
  await page.getByRole('heading',{name:'Share AttendWise',exact:true}).waitFor();
@@ -62,7 +63,7 @@ for(const theme of ['light','dark'])for(const width of [390,820,1366]){
  assert.equal(await page.getByRole('img',{name:'Scan QR code to open AttendWise'}).count(),1);
  await page.locator('dialog [data-action=close]').click();
  const verify=await page.evaluate(()=>[...window.__fbTest.rows.values()][0].payload);
- assert.equal(verify.records.length,600);assert.equal(verify.archives[0].data.records.length,144);assert.equal(verify.profile.roll,undefined);assert.equal(await page.evaluate(()=>localStorage.getItem('college-buddy-rebuild:v2')),original);
+ assert.equal(verify.profile.theme,'light','legacy profile preference not rewritten');assert.equal(verify.records.length,600);assert.equal(verify.archives[0].data.records.length,144);assert.equal(verify.profile.roll,undefined);assert.equal(await page.evaluate(()=>localStorage.getItem('college-buddy-rebuild:v2')),original);
  // QR remains canonical and no unrelated primary login.
  await page.evaluate(()=>window.__fbTest.offline());await page.reload();await page.getByRole('button',{name:'Home',exact:true}).waitFor();await settings();await page.getByText('Cloud unavailable. Private local changes remain on this device.',{exact:true}).waitFor();await page.evaluate(()=>window.__fbTest.online());
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy:firebase:v1:syntheticA')).payload.records.length),600);
