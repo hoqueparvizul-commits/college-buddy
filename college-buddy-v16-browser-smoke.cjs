@@ -1,4 +1,6 @@
 'use strict';
+// Synthetic authenticated UI fixture used only in intercepted test requests.
+const SYNTHETIC_WORKSPACE_MODULE = 'const payload=readGuestSafely();connectAccount({save:async value=>localStorage.setItem("college-buddy-rebuild:v2",JSON.stringify(value))},container=>model=>{container.textContent="Synthetic authenticated workspace"});accountSwitch({scope:"account",payload,editable:true});accountStatus({scope:"account",mode:"synced",signedIn:true});';
 /* Synthetic-only UI preview / regression. Never reads any actual student account or private backup. */
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
@@ -55,7 +57,7 @@ async function main(){
  for(const width of [360,390,768,1363]){
   const height=width<500?844:900;
   const context=await browser.newContext({viewport:{width,height},timezoneId:'Asia/Kolkata',reducedMotion:'reduce',serviceWorkers:'block',acceptDownloads:true});
-  const page=await context.newPage();await page.route('**/auth/firebase-config.mjs',route=>route.fulfill({contentType:'text/javascript',body:'export default {releaseEnabled:false}'}));const errors=[];page.on('pageerror',e=>errors.push(e.message));await seed(page,origin);
+  const page=await context.newPage();await page.route('**/auth/app-account.mjs*',route=>route.fulfill({contentType:'text/javascript',body:SYNTHETIC_WORKSPACE_MODULE}));const errors=[];page.on('pageerror',e=>errors.push(e.message));await seed(page,origin);
   await page.goto(origin,{waitUntil:'networkidle'});await page.locator('#logo img').waitFor();
   assert.equal(await page.locator('.nav-btn').count(),4);await page.locator('.attendance-dial').waitFor();
   assert((await page.locator('.hero-rate .stat').textContent()).includes('86.2%'));assert.equal(await page.locator('.planner-summary').count(),1);assert.equal(await page.locator('#attendance-planner').count(),0);
@@ -95,7 +97,7 @@ async function main(){
   assert.deepEqual(errors,[],'Uncaught page errors: '+errors.join('; '));console.log('PASS College Buddy preview '+width+'px: Home, Subjects, Calendar, Stats, dark theme, pagination, all 744 CSV/print rows, layout and record integrity.');await context.close();
   // Reproduce a newly started semester with zero attendance and no timetable.
   const empty=await browser.newContext({viewport:{width,height},timezoneId:'Asia/Kolkata',reducedMotion:'reduce',serviceWorkers:'block'});
-  const ep=await empty.newPage();await ep.route('**/auth/firebase-config.mjs',r=>r.fulfill({contentType:'text/javascript',body:'export default {releaseEnabled:false}'}));
+  const ep=await empty.newPage();await ep.route('**/auth/app-account.mjs*',r=>r.fulfill({contentType:'text/javascript',body:SYNTHETIC_WORKSPACE_MODULE}));
   await ep.addInitScript(()=>{localStorage.setItem('college-buddy-rebuild:v2',JSON.stringify({version:2,profile:{name:'Synthetic empty',college:'Example College',semester:'8',target:75,theme:'dark'},subjects:Array.from({length:5},(_,i)=>({id:'e'+i,name:'Paper '+i,code:'P'+i,target:75})),records:[],slots:[],exams:[],tasks:[],holidays:[],marks:[],gpa:[],history:[],readNotices:[],corrections:[],semester:{start:'',end:'',first:'',last:''},archives:[]}))});
   await ep.goto(origin,{waitUntil:'networkidle'});await ep.locator('.hero-rate .no-marks').waitFor();
   assert.equal(await ep.locator('.hero-rate .stat').textContent(),'No marks yet');

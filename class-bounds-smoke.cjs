@@ -1,4 +1,6 @@
 'use strict';
+// Synthetic authenticated UI fixture used only in intercepted test requests.
+const SYNTHETIC_WORKSPACE_MODULE = 'const payload=readGuestSafely();connectAccount({save:async value=>localStorage.setItem("college-buddy-rebuild:v2",JSON.stringify(value))},container=>model=>{container.textContent="Synthetic authenticated workspace"});accountSwitch({scope:"account",payload,editable:true});accountStatus({scope:"account",mode:"synced",signedIn:true});';
 // Synthetic browser fixture only; real sign-in and all external network blocked.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const root=path.resolve(process.env.CB_ROOT||__dirname),bug=process.env.CB_EXPECT_CLASS_BOUNDS_BUG==='1';
@@ -7,7 +9,7 @@ const server=http.createServer((req,res)=>{let n=new URL(req.url,'http://local')
 const browser=await chromium.launch({headless:true,...(process.env.CB_CHROMIUM?{executablePath:process.env.CB_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage']}:{})});
 try{for(const width of bug?[390]:[390,768,1363]){
 const ctx=await browser.newContext({viewport:{width,height:900},timezoneId:'Asia/Kolkata',serviceWorkers:'block'}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-await page.route('**/*',route=>{let url=route.request().url();if(url.endsWith('/auth/firebase-config.mjs'))return route.fulfill({contentType:'text/javascript',body:'export default {releaseEnabled:false}'});if(!url.startsWith(base))return route.abort();return route.continue()});
+await page.route('**/*',route=>{let url=route.request().url();if(url.includes('/auth/app-account.mjs'))return route.fulfill({contentType:'text/javascript',body:SYNTHETIC_WORKSPACE_MODULE});if(!url.startsWith(base))return route.abort();return route.continue()});
 await page.addInitScript(()=>{const now=new Date(),date=n=>{const d=new Date(now);d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')},day=n=>{const d=new Date(now);d.setDate(d.getDate()+n);return d.getDay()};
 const subjects=[{id:'a',name:'Synthetic Theory',code:'A',target:75}];
 const slots=[{id:'next',subjectId:'a',day:day(0),start:'09:00',end:'10:00',room:'1'},{id:'in',subjectId:'a',day:day(-1),start:'09:00',end:'10:00',room:'1'},{id:'old',subjectId:'a',day:day(-4),start:'09:00',end:'10:00',room:'1'}];
@@ -29,7 +31,7 @@ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=inner
 }
 if(!bug)for(const [width,timezoneId] of [[390,'Asia/Kolkata'],[768,'Asia/Kolkata'],[1363,'America/Los_Angeles']]){
  const ctx=await browser.newContext({viewport:{width,height:900},timezoneId,serviceWorkers:'block'}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- await page.route('**/*',r=>{let url=r.request().url();if(url.endsWith('/auth/firebase-config.mjs'))return r.fulfill({contentType:'text/javascript',body:'export default {releaseEnabled:false}'});return url.startsWith(base)?r.continue():r.abort()});
+ await page.route('**/*',r=>{let url=r.request().url();if(url.includes('/auth/app-account.mjs'))return r.fulfill({contentType:'text/javascript',body:SYNTHETIC_WORKSPACE_MODULE});return url.startsWith(base)?r.continue():r.abort()});
  await page.addInitScript(()=>{const day=n=>{let d=new Date();d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};window.boundDates={today:day(0),end:day(-2),start:day(-5),before:day(-6)};
  const fixture={version:2,profile:{name:'Synthetic dates',college:'Test',semester:'8',target:75,theme:'light'},subjects:[{id:'a',name:'Synthetic Theory',code:'A',target:75},{id:'b',name:'Synthetic Methods',code:'B',target:75}],records:[{subjectId:'b',date:day(-6),status:'absent'}],exams:[],tasks:[],slots:[],holidays:[],marks:[],gpa:[],history:[],semester:{start:day(-5),first:day(-4),last:day(-3),end:day(-2)},readNotices:[],corrections:[],archives:[]};localStorage.setItem('college-buddy-rebuild:v2',JSON.stringify(fixture));});
  await page.goto(base);const date=await page.evaluate(()=>boundDates),state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy-rebuild:v2'))),saved=await state();

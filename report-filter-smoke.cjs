@@ -1,4 +1,6 @@
 'use strict';
+// Synthetic authenticated UI fixture used only in intercepted test requests.
+const SYNTHETIC_WORKSPACE_MODULE = 'const payload=readGuestSafely();connectAccount({save:async value=>localStorage.setItem("college-buddy-rebuild:v2",JSON.stringify(value))},container=>model=>{container.textContent="Synthetic authenticated workspace"});accountSwitch({scope:"account",payload,editable:true});accountStatus({scope:"account",mode:"synced",signedIn:true});';
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const root=__dirname,bug=process.env.CB_EXPECT_REPORT_FILTER_BUG==='1';
 const server=http.createServer((req,res)=>{let n=new URL(req.url,'http://local').pathname.slice(1)||'index.html',p=path.resolve(root,n);try{let mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'}[path.extname(p)];if(!p.startsWith(root+'/')||!mime)throw Error();res.writeHead(200,{'Content-Type':mime,'Cache-Control':'no-store'});res.end(fs.readFileSync(p))}catch{res.writeHead(404);res.end()}});
@@ -6,7 +8,7 @@ const server=http.createServer((req,res)=>{let n=new URL(req.url,'http://local')
 try{for(const width of bug?[390]:[390,768,1363]){
  const ctx=await browser.newContext({viewport:{width,height:900},timezoneId:'Asia/Kolkata',serviceWorkers:'block'}),page=await ctx.newPage(),err=[];
  page.on('pageerror',e=>err.push(e.message)); page.on('dialog',d=>d.accept());
- await page.route('**/*',route=>{let url=route.request().url();if(url.endsWith('/auth/firebase-config.mjs'))return route.fulfill({contentType:'text/javascript',body:'export default {releaseEnabled:false}'});if(!url.startsWith(origin))return route.abort();return route.continue()});
+ await page.route('**/*',route=>{let url=route.request().url();if(url.includes('/auth/app-account.mjs'))return route.fulfill({contentType:'text/javascript',body:SYNTHETIC_WORKSPACE_MODULE});if(!url.startsWith(origin))return route.abort();return route.continue()});
  await page.addInitScript(()=>{const subjects=[{id:'a',name:'Synthetic A',code:'A',target:75},{id:'b',name:'Synthetic B',code:'B',target:75}],records=[{subjectId:'a',date:'2026-01-01',status:'present'},{subjectId:'b',date:'2026-01-02',status:'present'},{subjectId:'b',date:'2026-01-03',status:'absent'}];localStorage.setItem('college-buddy-rebuild:v2',JSON.stringify({version:2,profile:{name:'Synthetic',college:'Test',semester:'7',target:75,theme:'light'},subjects,records,slots:[],exams:[],tasks:[],holidays:[],marks:[],gpa:[],history:[],semester:{start:'',end:'',first:'',last:''},readNotices:[],corrections:[],archives:[]}));});
  await page.goto(origin);await page.getByRole('button',{name:'Stats',exact:true}).click();
  await page.locator('[data-action=report-toggle]').click();await page.locator('#report-subject').selectOption('a');
@@ -38,7 +40,7 @@ try{for(const width of bug?[390]:[390,768,1363]){
  assert.equal(await dateWarning.count(),0);assert.equal(await csvButton.isEnabled(),true);assert.equal(await printButton.isEnabled(),true);
  assert.equal(await page.locator('.report-record').count(),1);
  const [filteredDownload]=await Promise.all([page.waitForEvent('download'),csvButton.click()]);
- const csv=fs.readFileSync(await filteredDownload.path(),'utf8');assert.ok(csv.includes('2026-01-02'));assert.ok(csv.includes('Synthetic B'));assert.ok(!csv.includes('2026-01-03'));assert.equal(downloads,1);
+ assert.match(filteredDownload.suggestedFilename(),/^attendwise-attendance-.*\.csv$/);const csv=fs.readFileSync(await filteredDownload.path(),'utf8');assert.ok(csv.includes('2026-01-02'));assert.ok(csv.includes('Synthetic B'));assert.ok(!csv.includes('2026-01-03'));assert.equal(downloads,1);
  await printButton.click();assert.equal(await page.evaluate(()=>window.__printCalls),1);assert.equal(await page.evaluate(()=>window.__printedRecordCount),1);
  await page.locator('#report-to').fill('2026-01-04');await page.locator('#report-from').fill('2026-01-04');
  assert.equal(await dateWarning.count(),0);assert.equal(await csvButton.isEnabled(),true);assert.equal(await printButton.isEnabled(),true);assert.equal(await page.locator('.report-record').count(),0);

@@ -22,10 +22,11 @@ jobs:
           node <<'NODE'
           const {chromium}=require('playwright');
           const assert=require('node:assert/strict');
+          const SYNTHETIC_WORKSPACE_MODULE = 'const payload=readGuestSafely();connectAccount({save:async value=>localStorage.setItem("college-buddy-rebuild:v2",JSON.stringify(value))},container=>model=>{container.textContent="Synthetic authenticated workspace"});accountSwitch({scope:"account",payload,editable:true});accountStatus({scope:"account",mode:"synced",signedIn:true});';
           (async()=>{const browser=await chromium.launch({headless:true});
           try{for(const width of [360,390,768,1363]){
             const context=await browser.newContext({viewport:{width,height:900},timezoneId:'Asia/Kolkata',serviceWorkers:'block'});
-            const page=await context.newPage();await page.route('**/auth/firebase-config.mjs',route=>route.fulfill({contentType:'text/javascript',body:'export default {releaseEnabled:false}'}));const errs=[];page.on('pageerror',e=>errs.push(e.message));
+            const page=await context.newPage();await page.route('**/auth/app-account.mjs*',route=>route.fulfill({contentType:'text/javascript',body:SYNTHETIC_WORKSPACE_MODULE}));const errs=[];page.on('pageerror',e=>errs.push(e.message));
             await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
             await page.getByRole('button',{name:'Home',exact:true}).waitFor();
             assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Home fits '+width);

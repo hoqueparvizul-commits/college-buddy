@@ -1,6 +1,6 @@
 const copy={
- guest:'Guest mode · records are saved on this device.', 'guest-data-invalid':'Local data could not be verified. Restore a valid local backup before adding records.',
- 'checking-session':'Checking your Google account…','not-configured':'Google account backup is not configured.',
+ 'sign-in-required':'Sign in required',
+ 'checking-session':'Checking your Google account…','not-configured':'Google sign-in is unavailable.',
  'auth-unavailable':'Google account service is unavailable. Private records remain locked.',
  'unverified-session':'Your Google session could not be verified.',
  'workspace-open-elsewhere':'This account is open in another tab. Close it and retry.',
@@ -18,12 +18,12 @@ export function mountGoogleAccountSettings(container,bridge,{confirm=globalThis.
  let state=null,busy=false,error='',recovery=null,showRecovery=false;
  const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};
  const button=(title,fn,primary=false)=>{const isGoogle=title==='Continue with Google',b=el('button',isGoogle&&busy?'Connecting to Google…':title);b.type='button';b.className='btn '+(primary?'primary':'subtle');b.disabled=busy;
-  if(isGoogle){const mark=el('span','G');mark.className='account-google-mark';mark.setAttribute('aria-hidden','true');b.prepend(mark);b.classList.add('account-google-cta');b.setAttribute('aria-busy',String(busy));}
+  if(isGoogle){const mark=el('span');mark.innerHTML='<svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5a14.5 14.5 0 0 1 9.8 3.8l7.3-7.1A24 24 0 0 0 2.6 13.3l8.4 6.5A14 14 0 0 1 24 9.5z"/><path fill="#4285F4" d="M46.8 24.5c0-1.4-.1-2.8-.4-4.2H24v8.5h12.9a11 11 0 0 1-4.8 7.3l7.7 6C44.3 38 46.8 32 46.8 24.5z"/><path fill="#FBBC05" d="M11 28.3a14.3 14.3 0 0 1 0-8.6l-8.4-6.5a24 24 0 0 0 0 21.6z"/><path fill="#34A853" d="M24 48c6.5 0 12-2.1 16-5.9l-7.7-6a14.5 14.5 0 0 1-21.3-7.8l-8.4 6.5A24 24 0 0 0 24 48z"/></svg>';mark.className='account-google-mark';mark.setAttribute('aria-hidden','true');b.prepend(mark);b.classList.add('account-google-cta');b.setAttribute('aria-busy',String(busy));}
   b.addEventListener('click',async()=>{if(busy)return;busy=true;error='';render();try{await fn()}catch(e){error=e?.message||'Unable to complete this action'}finally{busy=false;render()}});return b};
  const confirmed=(message,fn)=>async()=>{if(confirm(message))await fn()};
  function download(payload,label){
   const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
-  const a=el('a');a.href=url;a.download='college-buddy-previous-'+label+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const a=el('a');a.href=url;a.download='attendwise-previous-'+label+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  function backupInput(wrap){
   const label=el('label','Import a private attendance backup');const input=el('input');input.type='file';input.accept='.json,application/json';input.disabled=busy;label.append(input);
@@ -42,37 +42,38 @@ export function mountGoogleAccountSettings(container,bridge,{confirm=globalThis.
  }
  function render(){
   if(!state)return;
-  const entry=!!container.closest('.account-entry'),gate=!!container.closest('.account-gate'),authCard=state.scope==='guest'||gate;
+  const entry=!!container.closest('.account-entry'),gate=!!container.closest('.account-gate'),authCard=gate;
   const wrap=el('section');wrap.className='card account-card'+(authCard?' account-auth-card':'');
   if(authCard){
    const brand=el('div');brand.className='account-auth-brand';const logo=el('img');logo.src='./icon.svg?v=7';logo.alt='';logo.width=68;logo.height=68;
-   const kicker=el('span','College Buddy');kicker.className='account-kicker';
-   const heading=state.scope==='guest'?(state.providers.google?'Sign in to your workspace':'Local workspace'):state.canImport?'Set up your private workspace':state.mode==='auth-unavailable'?'Connection unavailable':state.conflict?'Choose your backup':['checking-session','loading','syncing','signing-out'].includes(state.mode)?'Opening your workspace':'Google account & backup';
-   brand.append(logo,kicker,el(entry||gate?'h1':'h3',heading));wrap.append(brand);
+   const kicker=el('span','AttendWise');kicker.className='account-kicker';
+   const heading=state.mode==='sign-in-required'?'Sign in to your workspace':state.canImport?'Set up your private workspace':state.mode==='auth-unavailable'?'Connection unavailable':state.conflict?'Choose your backup':['checking-session','loading','syncing','signing-out'].includes(state.mode)?'Opening your workspace':'Google account & backup';
+   const byline=el('span','Run by Parvizul');byline.className='account-byline';brand.append(logo,kicker,byline,el(entry||gate?'h1':'h3',heading));wrap.append(brand);
   }else wrap.append(el('h3','Google account & backup'));
   const status=el('p',copy[state.mode]||'Account status unavailable.');status.setAttribute('role','status');if(authCard)status.className='account-status-line';wrap.append(status);
-  if(state.scope==='guest'){
+  if(state.mode==='sign-in-required'){
    recovery=null;showRecovery=false;
    if(state.providers.google){
-    wrap.append(el('p','Sign in or create your private workspace with Google. Keep your attendance and semester workspaces available across devices.'));
+    wrap.append(el('p','Your attendance, timetable and semesters in one private workspace.'));
     wrap.append(button('Continue with Google',()=>bridge.signInGoogle(),true));
-    const privacy=el('p','Existing guest records will not be uploaded automatically. You choose when to back them up.');privacy.className='account-auth-privacy';wrap.append(privacy);
-   }else wrap.append(el('p','Guest records stay on this device. Google sign-in will appear when verified configuration is enabled.'));
+    const privacy=el('p','Google sign-in is required. Existing device records stay here until you choose to import them.');privacy.className='account-auth-privacy';wrap.append(privacy);
+   }else wrap.append(el('p','Google sign-in is currently unavailable. Existing attendance remains protected.'));
    if(state.providers.state==='unavailable')wrap.append(button('Retry connection',()=>bridge.retry()));
   }else{
+   if(state.signedIn&&state.accountEmail){const identity=el('p','Signed in as '+state.accountEmail);identity.className='account-auth-privacy';wrap.append(identity)}
    if(state.canImport){
     wrap.append(el('p','Copy attendance, subjects, timetable, dates and all saved semesters into this private account. Basic profile is included; other fields and legacy grades stay on this device.'));
-    wrap.append(button('Back up my existing attendance',confirmed('Copy existing attendance into this empty Google account? Local guest records remain unchanged.',()=>bridge.importGuest({confirmed:true})),true));
+    wrap.append(button('Back up my existing attendance',confirmed('Copy existing attendance into this empty Google account? Verify the account above is yours. Previous device records remain unchanged.',()=>bridge.importGuest({confirmed:true})),true));
     if(state.canStartEmpty)wrap.append(button('Start empty account',confirmed('Create a separate empty Google workspace? The guest records stay on this device.',()=>bridge.importGuest({confirmed:true,blank:true}))));
     backupInput(wrap);
    }
    if(state.canLegacy){
     wrap.append(button(showRecovery?'Hide previous account recovery':'Recover previous attendance',async()=>{showRecovery=!showRecovery;recovery=null}));
     if(showRecovery){
-     wrap.append(el('p','Previous College Buddy account recovery is read-only. Export the older attendance to a private file; import it separately into an empty Google account if you choose.'));
+     wrap.append(el('p','Previous attendance account recovery is read-only. Export the older attendance to a private file; import it separately into an empty Google account if you choose.'));
      wrap.append(button('Check previous account backup',async()=>{recovery=await bridge.legacyExport()}));
      if(recovery===null&&state.canLegacyVerify)
-      wrap.append(button('Verify previous account for recovery only',confirmed('Verify your previous College Buddy account using its old GitHub sign-in solely to recover a private backup? Google remains the app sign-in; this does not transfer attendance.',()=>bridge.legacyVerify())));
+      wrap.append(button('Verify previous account for recovery only',confirmed('Verify your previous attendance account using its old GitHub sign-in solely to recover a private backup? Google remains the app sign-in; this does not transfer attendance.',()=>bridge.legacyVerify())));
      if(recovery!==null){
       if(!recovery.found)wrap.append(el('p','No attendance backup was found in the previous account.'));
       else{
@@ -87,9 +88,9 @@ export function mountGoogleAccountSettings(container,bridge,{confirm=globalThis.
     wrap.append(button('Keep this device’s version',confirmed('Replace cloud attendance with this device’s version? A private recovery copy of both versions stays on this device.',()=>bridge.resolve('keep-local'))));
     wrap.append(button('Use cloud version',confirmed('Replace displayed account attendance with the cloud version? A private recovery copy of both versions stays on this device.',()=>bridge.resolve('use-cloud'))));
    }
-   if(state.mode==='auth-unavailable')wrap.append(button('Open local guest workspace',()=>bridge.openLocalGuest()));
-   if(state.mode!=='signing-out')wrap.append(button('Retry connection',()=>bridge.retry()));
-   wrap.append(button('Sign out',async()=>{if(state.dirty&&!confirm('Keep the unsynced attendance draft privately on this device and sign out?'))return;await bridge.signOut({keepPending:state.dirty})}));
+   if(state.signedIn)wrap.append(button('Export previous device records',confirmed('Export the previous local attendance records as a private file without uploading or changing anything?',()=>download(bridge.localBackup(),'device'))));
+   if(!['checking-session','loading','signing-out','signout-failed','syncing'].includes(state.mode))wrap.append(button('Retry connection',()=>bridge.retry()));
+   if(state.signedIn||state.canSignOut||state.mode==='signout-failed')wrap.append(button('Sign out',async()=>{if(state.dirty&&!confirm('Keep the unsynced attendance draft privately on this device and sign out?'))return;await bridge.signOut({keepPending:state.dirty})}));
   }
   if(error){const err=el('p',error);err.className='account-error';err.setAttribute('role','alert');wrap.append(err)}
   container.replaceChildren(wrap);

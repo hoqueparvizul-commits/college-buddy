@@ -1,4 +1,6 @@
 'use strict';
+// Synthetic authenticated UI fixture used only in intercepted test requests.
+const SYNTHETIC_WORKSPACE_MODULE = 'const payload=readGuestSafely();connectAccount({save:async value=>localStorage.setItem("college-buddy-rebuild:v2",JSON.stringify(value))},container=>model=>{container.textContent="Synthetic authenticated workspace"});accountSwitch({scope:"account",payload,editable:true});accountStatus({scope:"account",mode:"synced",signedIn:true});';
 // Only synthetic guest data. Actual mark controls, confirmation and visible history.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const root=__dirname,bug=process.env.CB_EXPECT_HISTORY_BUG==='1';
@@ -6,7 +8,7 @@ const server=http.createServer((req,res)=>{let n=new URL(req.url,'http://local')
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true,...(process.env.CB_CHROMIUM?{executablePath:process.env.CB_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage']}:{})});
 try{for(const width of bug?[390]:[390,768,1363]){
 const ctx=await browser.newContext({viewport:{width,height:900},timezoneId:'Asia/Kolkata',serviceWorkers:'block'}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-await page.route('**/*',route=>{let u=route.request().url();if(u.endsWith('/auth/firebase-config.mjs'))return route.fulfill({contentType:'text/javascript',body:'export default {releaseEnabled:false}'});if(!u.startsWith(origin))return route.abort();return route.continue()});
+await page.route('**/*',route=>{let u=route.request().url();if(u.includes('/auth/app-account.mjs'))return route.fulfill({contentType:'text/javascript',body:SYNTHETIC_WORKSPACE_MODULE});if(!u.startsWith(origin))return route.abort();return route.continue()});
 await page.addInitScript(()=>{if(localStorage.getItem('college-buddy-rebuild:v2'))return;let d=new Date(),iso=t=>[t.getFullYear(),String(t.getMonth()+1).padStart(2,'0'),String(t.getDate()).padStart(2,'0')].join('-'),old=new Date(d);old.setDate(old.getDate()-1);const date=iso(old),subjects=[{id:'a',name:'Synthetic A',code:'A',target:75},{id:'b',name:'Synthetic B',code:'B',target:75}],slots=[{id:'a1',subjectId:'a',day:d.getDay(),start:'09:00',end:'10:00',room:'101'}],records=[{subjectId:'a',date,status:'present'}],history=[{name:'Synthetic A',date,from:'absent',to:'present',at:old.toISOString()}];localStorage.setItem('college-buddy-rebuild:v2',JSON.stringify({version:2,profile:{name:'Synthetic student',college:'Test',semester:'7',target:75,theme:'light'},subjects,slots,records,history,exams:[],tasks:[],holidays:[],marks:[],gpa:[],semester:{start:'',end:'',first:'',last:''},readNotices:[],corrections:[],archives:[]}))});
 await page.goto(origin);const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy-rebuild:v2'))),before=await state();
 await page.getByRole('button',{name:'Subjects',exact:true}).click();
