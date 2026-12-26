@@ -19,7 +19,7 @@ const FIELDS=['version','profile','semester','archives',...ARRAY_FIELDS,...LEGAC
 const pick=(obj,keys)=>Object.fromEntries(keys.filter(k=>Object.prototype.hasOwnProperty.call(obj??{},k)).map(k=>[k,clone(obj[k])]));
 const ROW_FIELDS={
  subjects:['id','name','code','target'],records:['subjectId','date','status','slotId','slotLabel'],
- slots:['id','subjectId','day','start','end','room'],holidays:['id','date','title','end'],
+ slots:['id','subjectId','day','start','end','room','effectiveFrom'],holidays:['id','date','title','end'],
  history:['name','date','from','to','at'],corrections:['id','subjectId','date','slotId','reason','status','decision','at']
 };
 function projectSemester(source){

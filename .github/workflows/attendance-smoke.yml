@@ -62,6 +62,10 @@ jobs:
         run: node class-bounds-smoke.cjs
       - name: Verify removed subject does not silently filter attendance reports
         run: node report-filter-smoke.cjs
+      - name: Verify recurring timetable effective dates and historical attendance preservation
+        run: |
+          node auth/timetable-effective-date-test.mjs
+          node timetable-effective-date-smoke.cjs
       - name: Verify duplicate weekly classes cannot inflate attendance sessions
         run: node duplicate-class-smoke.cjs
       - name: Verify initial and changed marks appear in attendance history

@@ -1,8 +1,8 @@
 import config from './firebase-config.mjs';
-import {FirebaseBridge} from './firebase-bridge.mjs?v=36';
+import {FirebaseBridge} from './firebase-bridge.mjs?v=37';
 import {configured} from './firebase-adapter.mjs?v=33';
 import {mountGoogleAccountSettings} from './google-account-settings.mjs?v=33';
-import {legacyRecovery} from './legacy-recovery.mjs';
+import {legacyRecovery} from './legacy-recovery.mjs?v=37';
 import legacyOptions from './legacy-recovery-config.mjs';
 let enabled=false;try{enabled=configured(config)}catch{}
 accountSwitch({scope:'locked',payload:null,editable:false});
