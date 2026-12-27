@@ -19,12 +19,18 @@ try{for(const width of bug?[390]:[390,768,1363]){
  await page.getByText('This subject already has a class at that day and time. Edit the existing class instead.',{exact:true}).waitFor();assert.deepEqual(await state(),before);assert.equal(await f.count(),1);
  // Same period different room is still one class; preserve the existing row.
  await f.locator('[name=room]').fill('202');await f.locator('button[type=submit]').click();assert.deepEqual(await state(),before);
+ // Partially overlapping weekly sessions count the same subject twice if admitted.
+ await fill('09:30','10:30','202');await f.locator('button[type=submit]').click();
+ await page.getByText('This subject already has an overlapping class at that time. Choose a non-overlapping period.',{exact:true}).waitFor();assert.deepEqual(await state(),before);
+ await fill('08:30','09:30','202');await f.locator('button[type=submit]').click();assert.deepEqual(await state(),before);
  // A separate adjacent class is valid.
  await fill('10:00','11:00','202');await f.locator('button[type=submit]').click();
  let saved=await state();assert.equal(saved.slots.length,2);assert.deepEqual(saved.records,before.records);let added=saved.slots.find(x=>x.id!=='original');
  // Editing that class onto the first period is rejected.
  await page.locator('[data-action=slot-edit][data-id="'+added.id+'"]').click();await fill('09:00','10:00','202');await f.locator('button[type=submit]').click();
  await page.getByText('This subject already has a class at that day and time. Edit the existing class instead.',{exact:true}).waitFor();assert.deepEqual(await state(),saved);
+ await fill('09:45','10:45','202');await f.locator('button[type=submit]').click();await page.getByText('This subject already has an overlapping class at that time. Choose a non-overlapping period.',{exact:true}).waitFor();assert.deepEqual(await state(),saved);
+
  await f.locator('[data-action=close]').click();
  // Editing an existing class without changing its time is valid.
  await page.locator('[data-action=timetable]').first().click();await page.locator('[data-action=slot-edit][data-id=original]').click();

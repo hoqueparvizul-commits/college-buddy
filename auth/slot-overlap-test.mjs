@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';import {attendanceProjection,cloudValidator} from './account-bridge.mjs';
+const h=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const start=h.indexOf('const LEGACY_KEY='),end=h.indexOf('function stats(records,id)',start),a=h.indexOf('function slotOverlapIssue('),b=h.indexOf('function slotEffectiveIssue(',a);assert(start>=0&&end>start&&a>=0&&b>a);
+let c=vm.createContext({Date,Math,structuredClone,state:null});vm.runInContext(h.slice(start,end)+'\n'+h.match(/^function strictDate[^\n]+$/m)[0]+'\n'+h.slice(a,b)+'\nthis.contract={fresh,validState,upgradeState,switchSemesterState,slotOverlapIssue};',c);
+let {fresh,validState,upgradeState,switchSemesterState,slotOverlapIssue}=c.contract;
+const old={id:'old',subjectId:'a',day:1,start:'09:00',end:'10:00',room:'A',effectiveFrom:'2026-12-01'},slots=[old];
+const v=(start,end,day=1,subjectId='a',effectiveFrom='2026-12-15')=>({subjectId,day,start,end,effectiveFrom});
+assert.match(slotOverlapIssue(slots,'new',v('09:30','10:30')),/overlapping/);assert.match(slotOverlapIssue(slots,'new',v('08:30','09:30')),/overlapping/);
+assert.match(slotOverlapIssue(slots,'new',v('09:00','10:00')),/already has a class/);
+assert.equal(slotOverlapIssue(slots,'new',v('10:00','11:00')),'');assert.equal(slotOverlapIssue(slots,'new',v('08:00','09:00')),'');
+assert.equal(slotOverlapIssue(slots,'new',v('09:30','10:30',2)),'');assert.equal(slotOverlapIssue(slots,'new',v('09:30','10:30',1,'b')),'');
+assert.equal(slotOverlapIssue(slots,'old',v('09:00','10:00')),'');
+const overlap={id:'legacy-overlap',subjectId:'a',day:1,start:'09:30',end:'10:30',room:'B',effectiveFrom:'2026-12-15'},f=fresh();f.profile.semester='7';f.subjects=[{id:'a',name:'Synthetic',code:'A',target:75}];f.slots=[old,overlap];f.records=[{subjectId:'a',date:'2026-12-21',status:'present',slotId:'old',slotLabel:'09:00–10:00'}];
+const orig=JSON.stringify(f.slots),records=JSON.stringify(f.records);assert(validState(f,true));assert.equal(slotOverlapIssue(f.slots,'legacy-overlap',{...overlap,room:'C'}),'');assert.match(slotOverlapIssue(f.slots,'legacy-overlap',v('09:15','10:15')),/overlapping/);
+const projected=attendanceProjection(f,validState,upgradeState);assert.equal(JSON.stringify(projected.slots),orig);assert(cloudValidator(validState,upgradeState)(projected));const restored=switchSemesterState(switchSemesterState(f,'8'),'7');assert.equal(JSON.stringify(restored.slots),orig);assert.equal(JSON.stringify(restored.records),records);
+assert.equal(JSON.stringify(f.slots),orig);assert.equal(JSON.stringify(f.records),records);
+console.log('PASS same-subject overlapping create/edit rejected, adjacent/different day/subject allowed, legacy schedule, cloud projection, archive and marks preserved. Synthetic only.');
