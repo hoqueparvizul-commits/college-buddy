@@ -74,6 +74,10 @@ jobs:
         run: node attendance-history-smoke.cjs
       - name: Verify keyboard attendance focus across redraws and exact v34 reproduction
         run: node attendance-focus-smoke.cjs
+      - name: Verify nested dialog keyboard focus and exact v39 reproduction
+        run: |
+          node nested-dialog-focus-test.cjs
+          node nested-dialog-focus-smoke.cjs
       - name: Verify absence correction opens its existing note
         run: node correction-note-smoke.cjs
       - name: Verify Google-only authentication and workspace isolation (synthetic only)
