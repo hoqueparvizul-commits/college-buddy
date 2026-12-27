@@ -32,18 +32,20 @@ try{for(const width of bug?[390]:[390,768,1363]){
  await dateWarning.waitFor();const csvButton=page.getByRole('button',{name:'CSV',exact:true}),printButton=page.getByRole('button',{name:'Print / PDF',exact:true});
  assert.equal(await csvButton.isEnabled(),false);assert.equal(await printButton.isEnabled(),false);
  assert.equal(await page.locator('.report-record').count(),0);
+ assert.equal(await page.locator('#attendance-detail .attendance-trend').count(),0,'invalid report must not expose out-of-range chart data');
  let downloads=0;page.on('download',()=>downloads++);
- await page.evaluate(()=>{window.__printCalls=0;window.print=()=>{window.__printCalls++;window.__printedRecordCount=document.querySelectorAll('.report-record').length;window.dispatchEvent(new Event('afterprint'))}});
+ await page.evaluate(()=>{window.__printCalls=0;window.print=()=>{window.__printCalls++;window.__printedRecordCount=document.querySelectorAll('.report-record').length;window.__printedTrendCounts=[...document.querySelectorAll('#attendance-detail .attendance-trend')].map(e=>[...e.querySelectorAll('.trend-column small:last-child')].map(x=>x.textContent));window.dispatchEvent(new Event('afterprint'))}});
  await page.evaluate(()=>{downloadAttendanceReport();printReport()});
  assert.equal(await page.evaluate(()=>window.__printCalls),0);assert.equal(downloads,0);
  await page.locator('#report-from').fill('2026-01-02');await page.locator('#report-to').fill('2026-01-02');
  assert.equal(await dateWarning.count(),0);assert.equal(await csvButton.isEnabled(),true);assert.equal(await printButton.isEnabled(),true);
  assert.equal(await page.locator('.report-record').count(),1);
+ const chartCounts=await page.locator('#attendance-detail .attendance-trend').evaluateAll(es=>es.map(e=>[...e.querySelectorAll('.trend-column small:last-child')].map(x=>x.textContent)));assert.deepEqual(chartCounts,[['0/0','0/0','0/0','0/0','0/0','1/1'],['0/0','0/0','0/0','0/0','0/0','1/1']]);
  const [filteredDownload]=await Promise.all([page.waitForEvent('download'),csvButton.click()]);
  assert.match(filteredDownload.suggestedFilename(),/^attendwise-attendance-.*\.csv$/);const csv=fs.readFileSync(await filteredDownload.path(),'utf8');assert.ok(csv.includes('2026-01-02'));assert.ok(csv.includes('Synthetic B'));assert.ok(!csv.includes('2026-01-03'));assert.equal(downloads,1);
- await printButton.click();assert.equal(await page.evaluate(()=>window.__printCalls),1);assert.equal(await page.evaluate(()=>window.__printedRecordCount),1);
+ await printButton.click();assert.equal(await page.evaluate(()=>window.__printCalls),1);assert.equal(await page.evaluate(()=>window.__printedRecordCount),1);assert.deepEqual(await page.evaluate(()=>window.__printedTrendCounts),chartCounts);
  await page.locator('#report-to').fill('2026-01-04');await page.locator('#report-from').fill('2026-01-04');
- assert.equal(await dateWarning.count(),0);assert.equal(await csvButton.isEnabled(),true);assert.equal(await printButton.isEnabled(),true);assert.equal(await page.locator('.report-record').count(),0);
+ assert.equal(await dateWarning.count(),0);assert.equal(await csvButton.isEnabled(),true);assert.equal(await printButton.isEnabled(),true);assert.equal(await page.locator('.report-record').count(),0);assert.deepEqual(await page.locator('#attendance-detail .attendance-trend').evaluateAll(es=>es.map(e=>[...e.querySelectorAll('.trend-column small:last-child')].map(x=>x.textContent))),[Array(6).fill('0/0'),Array(6).fill('0/0')]);
  await page.locator('#report-period').selectOption('all');assert.equal(await page.locator('.report-record').count(),2);
  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy-rebuild:v2')).records),stableRecords);
  // v39: a correctly configured future semester has not begun, not an invalid range.

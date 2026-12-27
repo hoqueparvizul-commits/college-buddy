@@ -63,6 +63,7 @@ jobs:
       - name: Verify subject filters, future-semester report state and date boundaries
         run: |
           node report-future-semester-test.cjs
+          node report-trend-filter-test.cjs
           node report-filter-smoke.cjs
       - name: Verify recurring timetable effective dates and historical attendance preservation
         run: |
