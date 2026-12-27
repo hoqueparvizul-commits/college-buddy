@@ -72,6 +72,7 @@ for(const theme of ['light','dark'])for(const width of [390,820,1366]){
  const recovery=page.getByRole('button',{name:'Recover previous attendance'});assert.equal(await recovery.getAttribute('aria-expanded'),'false');
  await recovery.focus();await recovery.press('Enter');const hide=page.getByRole('button',{name:'Hide previous account recovery'});
  assert.equal(await hide.getAttribute('aria-expanded'),'true');assert.equal(await page.locator('#account-recovery-panel').isVisible(),true);
+ await page.waitForFunction(()=>{const e=document.activeElement;return e?.getAttribute('aria-expanded')==='true'&&e.textContent.trim()==='Hide previous account recovery'&&!e.disabled},{},{timeout:5000});
  assert.equal(await hide.evaluate(e=>document.activeElement===e),true,'Disclosure keyboard focus preserved');
  await hide.press('Enter');assert.equal(await page.locator('#account-recovery-panel').isVisible(),false);await capture('settings');
  await page.locator('[data-action=menu]').click();await page.locator('[data-action=account-open]').click();await page.locator('.account-entry h1').waitFor();assert.match(await page.locator('.account-identity-email').textContent(),/^syntheticA-/);await capture('account-entry');await page.getByRole('button',{name:'Back to Home'}).click();await settings();
@@ -94,6 +95,22 @@ for(const theme of ['light','dark'])for(const width of [390,820,1366]){
 
  await page.evaluate(()=>window.__fbTest.next());await page.getByRole('button',{name:'Continue with Google'}).click();await page.getByRole('button',{name:'Start empty account'}).waitFor();assert.match(await page.locator('.account-identity-email').textContent(),/^syntheticB-/);
  // Explicit file import into a different, empty, verified account. Source must remain unchanged.
+ // Malformed backup slot IDs must never reach the confirmation, cloud or local data mutation.
+ let invalidBackupDialogs=0;const countInvalidDialogs=()=>invalidBackupDialogs++;page.on('dialog',countInvalidDialogs);
+ const originalRows=await page.evaluate(()=>JSON.stringify([...window.__fbTest.rows]));
+ const invalidClass=(id,start,end)=>({id,subjectId:'synthetic',day:1,start,end,room:'A',effectiveFrom:'2026-12-01'});
+ for(const archived of [false,true])for(const id of ['same','']){
+  const bad=JSON.parse(original),target=archived?bad.archives[0].data:bad;target.slots=[invalidClass('same','09:00','10:00'),invalidClass(id,'10:00','11:00')];
+  const fileInput=page.locator('#account-panel input[type=file]'),originalInput=await fileInput.elementHandle();
+  await fileInput.setInputFiles({name:'malformed-attendance.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
+  await page.waitForFunction(input=>!input.isConnected,originalInput,{timeout:5000});
+  await page.getByText('Backup contains invalid data, duplicate or empty class IDs, or impossible calendar dates. Original kept; no attendance was copied.',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>JSON.stringify([...window.__fbTest.rows])),originalRows);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('college-buddy-rebuild:v2')),original);
+  assert.equal(invalidBackupDialogs,0);
+ }
+ page.off('dialog',countInvalidDialogs);
+ console.log('PASS invalid active and archived class IDs blocked before confirmation '+width+' '+theme);
  await page.locator('#account-panel input[type=file]').setInputFiles({name:'synthetic-attendance.json',mimeType:'application/json',buffer:Buffer.from(original)});
  await page.getByRole('button',{name:'Home',exact:true}).waitFor();await settings();await page.getByText('Cloud backup verified.',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>[...window.__fbTest.rows.values()][1].payload.records.length),600);
