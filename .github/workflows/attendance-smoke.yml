@@ -91,6 +91,7 @@ jobs:
         run: |
           node auth/firebase-mock-test.mjs
           node auth/strict-import-dates-test.mjs
+          node auth/strict-import-slot-ids-test.mjs
           node auth/google-browser-smoke.cjs
       - name: Save signed-out and account settings synthetic screenshots
         if: always()

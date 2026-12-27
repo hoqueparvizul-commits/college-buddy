@@ -94,6 +94,20 @@ for(const theme of ['light','dark'])for(const width of [390,820,1366]){
 
  await page.evaluate(()=>window.__fbTest.next());await page.getByRole('button',{name:'Continue with Google'}).click();await page.getByRole('button',{name:'Start empty account'}).waitFor();assert.match(await page.locator('.account-identity-email').textContent(),/^syntheticB-/);
  // Explicit file import into a different, empty, verified account. Source must remain unchanged.
+ // Malformed backup slot IDs must never reach the confirmation, cloud or local data mutation.
+ let invalidBackupDialogs=0;const countInvalidDialogs=()=>invalidBackupDialogs++;page.on('dialog',countInvalidDialogs);
+ const originalRows=await page.evaluate(()=>JSON.stringify([...window.__fbTest.rows]));
+ const invalidClass=(id,start,end)=>({id,subjectId:'synthetic',day:1,start,end,room:'A',effectiveFrom:'2026-12-01'});
+ for(const archived of [false,true])for(const id of ['same','']){
+  const bad=JSON.parse(original),target=archived?bad.archives[0].data:bad;target.slots=[invalidClass('same','09:00','10:00'),invalidClass(id,'10:00','11:00')];
+  await page.locator('#account-panel input[type=file]').setInputFiles({name:'malformed-attendance.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
+  await page.getByText('Backup contains invalid data, duplicate or empty class IDs, or impossible calendar dates. Original kept; no attendance was copied.',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>JSON.stringify([...window.__fbTest.rows])),originalRows);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('college-buddy-rebuild:v2')),original);
+  assert.equal(invalidBackupDialogs,0);
+ }
+ page.off('dialog',countInvalidDialogs);
+ console.log('PASS invalid active and archived class IDs blocked before confirmation '+width+' '+theme);
  await page.locator('#account-panel input[type=file]').setInputFiles({name:'synthetic-attendance.json',mimeType:'application/json',buffer:Buffer.from(original)});
  await page.getByRole('button',{name:'Home',exact:true}).waitFor();await settings();await page.getByText('Cloud backup verified.',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>[...window.__fbTest.rows.values()][1].payload.records.length),600);
