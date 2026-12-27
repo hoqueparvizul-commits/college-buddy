@@ -33,7 +33,7 @@ export function mountGoogleAccountSettings(container,bridge,{confirm=globalThis.
     if(file.size>5*1024*1024)throw Error('Backup file is too large');
     const source=JSON.parse(await file.text());
     if(generation!==bridge.generation)throw Error('Google account changed; select the backup again');
-    if(!bridge.validate(source,true))throw Error('Backup contains invalid data, duplicate or empty class IDs, or impossible calendar dates. Original kept; no attendance was copied.');
+    if(!bridge.validate(source,true))throw Error('Backup contains invalid data, duplicate or empty class IDs, invalid weekly class days or times, or impossible calendar dates. Original kept; no attendance was copied.');
     const projected=bridge.project(source),total=count(projected);
     if(!confirm('Copy '+total+' attendance records from this file into your empty Google account? Existing records in the file and on this device stay unchanged.'))return;
     if(generation!==bridge.generation)throw Error('Google account changed');

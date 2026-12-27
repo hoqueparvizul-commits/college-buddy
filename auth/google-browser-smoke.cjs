@@ -99,18 +99,18 @@ for(const theme of ['light','dark'])for(const width of [390,820,1366]){
  let invalidBackupDialogs=0;const countInvalidDialogs=()=>invalidBackupDialogs++;page.on('dialog',countInvalidDialogs);
  const originalRows=await page.evaluate(()=>JSON.stringify([...window.__fbTest.rows]));
  const invalidClass=(id,start,end)=>({id,subjectId:'synthetic',day:1,start,end,room:'A',effectiveFrom:'2026-12-01'});
- for(const archived of [false,true])for(const id of ['same','']){
-  const bad=JSON.parse(original),target=archived?bad.archives[0].data:bad;target.slots=[invalidClass('same','09:00','10:00'),invalidClass(id,'10:00','11:00')];
+ for(const archived of [false,true])for(const defect of [{id:'same'},{id:''},{day:1.5},{start:'25:00'},{end:'09:00'},{end:'10:00'}]){
+  const bad=JSON.parse(original),target=archived?bad.archives[0].data:bad;target.slots=[invalidClass('same','09:00','10:00'),{...invalidClass('other','10:00','11:00'),...defect}];
   const fileInput=page.locator('#account-panel input[type=file]'),originalInput=await fileInput.elementHandle();
   await fileInput.setInputFiles({name:'malformed-attendance.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
   await page.waitForFunction(input=>!input.isConnected,originalInput,{timeout:5000});
-  await page.getByText('Backup contains invalid data, duplicate or empty class IDs, or impossible calendar dates. Original kept; no attendance was copied.',{exact:true}).waitFor();
+  await page.getByText('Backup contains invalid data, duplicate or empty class IDs, invalid weekly class days or times, or impossible calendar dates. Original kept; no attendance was copied.',{exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>JSON.stringify([...window.__fbTest.rows])),originalRows);
   assert.equal(await page.evaluate(()=>localStorage.getItem('college-buddy-rebuild:v2')),original);
   assert.equal(invalidBackupDialogs,0);
  }
  page.off('dialog',countInvalidDialogs);
- console.log('PASS invalid active and archived class IDs blocked before confirmation '+width+' '+theme);
+ console.log('PASS invalid active and archived class IDs/days/times blocked before confirmation '+width+' '+theme);
  await page.locator('#account-panel input[type=file]').setInputFiles({name:'synthetic-attendance.json',mimeType:'application/json',buffer:Buffer.from(original)});
  await page.getByRole('button',{name:'Home',exact:true}).waitFor();await settings();await page.getByText('Cloud backup verified.',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>[...window.__fbTest.rows.values()][1].payload.records.length),600);
