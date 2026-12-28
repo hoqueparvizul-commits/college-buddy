@@ -94,6 +94,11 @@ jobs:
           node auth/strict-import-slot-ids-test.mjs
           node auth/strict-import-slot-times-test.mjs
           node auth/strict-import-subject-ids-test.mjs
+          prior=$(mktemp -d)
+          mkdir -p "$prior/auth"
+          git show 567e26f3fc419eb78be4bab68a9d585c7f2b4388:index.html > "$prior/index.html"
+          git show 567e26f3fc419eb78be4bab68a9d585c7f2b4388:auth/google-account-settings.mjs > "$prior/auth/google-account-settings.mjs"
+          node auth/recovery-disclosure-test.mjs "$prior" .
           node auth/google-browser-smoke.cjs
       - name: Save signed-out and account settings synthetic screenshots
         if: always()

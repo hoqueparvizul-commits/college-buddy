@@ -71,15 +71,19 @@ for(const theme of ['light','dark'])for(const width of [390,820,1366]){
  assert.match(await page.locator('.account-identity-email').textContent(),/^syntheticA-/);
  const recovery=page.getByRole('button',{name:'Recover previous attendance'});assert.equal(await recovery.getAttribute('aria-expanded'),'false');
  // Account-state redraws can replace the disclosure between locator focus and key dispatch.
- await recovery.focus();
+ const recoveryNode=await recovery.elementHandle();await recovery.focus();
  await page.waitForFunction(()=>{const e=document.activeElement;return e?.dataset.accountAction==='previous-recovery'&&!e.disabled&&e.getAttribute('aria-expanded')==='false'&&e.textContent.trim()==='Recover previous attendance'&&document.querySelector('.account-status-box')?.dataset.mode==='synced'},{},{timeout:5000});
  await page.keyboard.press('Enter');const hide=page.getByRole('button',{name:'Hide previous account recovery'});
  assert.equal(await hide.getAttribute('aria-expanded'),'true');assert.equal(await page.locator('#account-recovery-panel').isVisible(),true);
  await page.waitForFunction(()=>{const e=document.activeElement;return e?.getAttribute('aria-expanded')==='true'&&e.textContent.trim()==='Hide previous account recovery'&&!e.disabled},{},{timeout:5000});
  assert.equal(await hide.evaluate(e=>document.activeElement===e),true,'Disclosure keyboard focus preserved');
+ assert.equal(await hide.evaluate((e,original)=>e===original&&original.isConnected,recoveryNode),true,'Native activation keeps the original disclosure DOM button');
  await page.evaluate(()=>accountStatus(accountModel));
  assert.equal(await hide.evaluate(e=>document.activeElement===e),true,'Focused disclosure survives account-status redraw');
- await hide.press('Enter');assert.equal(await page.locator('#account-recovery-panel').isVisible(),false);await capture('settings');
+ assert.equal(await hide.evaluate((e,original)=>e===original&&original.isConnected,recoveryNode),true,'Equivalent status does not replace the focused button');
+ await page.evaluate(()=>{lastFocus=document.querySelector('#more');document.querySelector('#dlg').dispatchEvent(new Event('close'))});
+ assert.equal(await hide.evaluate(e=>document.activeElement===e),true,'A delayed dialog close cannot steal newer keyboard focus');
+ await hide.press('Enter');assert.equal(await page.locator('#account-recovery-panel').isVisible(),false);assert.equal(await recovery.evaluate((e,original)=>e===original&&document.activeElement===e,recoveryNode),true,'Collapsed disclosure keeps keyboard focus and identity');await capture('settings');
  await page.locator('[data-action=menu]').click();await page.locator('[data-action=account-open]').click();await page.locator('.account-entry h1').waitFor();assert.match(await page.locator('.account-identity-email').textContent(),/^syntheticA-/);await capture('account-entry');await page.getByRole('button',{name:'Back to Home'}).click();await settings();
  assert.equal(await page.locator('.brandtext h1').innerText(),'AttendWise');
  assert.equal(await page.locator('.brandtext small').innerText(),'Run by Parvizul');

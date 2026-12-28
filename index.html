@@ -305,7 +305,7 @@ let liquidMotionToken=0;
 function navigate(k){if(!accountEditable)return;if(k==='reports'){k='analytics';reportExpanded=true;}else if(k==='analytics'&&tab!=='corrections'){reportExpanded=false;}const liquidTabs=['home','subjects','calendar','analytics'],from=liquidTabs.indexOf(tab),to=liquidTabs.indexOf(k),nav=$('nav');const motionToken=++liquidMotionToken;nav.removeAttribute('data-morph');if(from>=0&&to>=0&&from!==to&&window.matchMedia('(max-width:759.98px) and (prefers-reduced-motion:no-preference)').matches){void nav.offsetWidth;nav.dataset.morph=to>from?'right':'left';setTimeout(()=>{if(motionToken===liquidMotionToken)nav.removeAttribute('data-morph')},305);}tab=k;closeDialog();render();$('view').classList?.remove('page-enter');void $('view').offsetWidth;$('view').classList?.add('page-enter');window.scrollTo(0,0);$('view').focus({preventScroll:true})}
 function openDialog(title,body,mode=''){if(!accountEditable)return;const dlg=$('dlg'),content=$('dialog-body'),heading=$('dialog-title'),active=document.activeElement,wasOpen=dlg.open,restoreNested=wasOpen&&content.contains(active)&&active.matches(':focus-visible');if(!wasOpen)lastFocus=active;dialogMode=mode;heading.textContent=title;content.innerHTML=body;if(!wasOpen)dlg.showModal();content.scrollTop=0;if(restoreNested)heading.focus({preventScroll:true});}
 function closeDialog(){if($('dlg').open)$('dlg').close()}
-$('dlg').addEventListener('close',()=>{dialogMode='';if(lastFocus?.isConnected)lastFocus.focus();lastFocus=null;});
+$('dlg').addEventListener('close',()=>{const dlg=$('dlg');if(dlg.open)return;dialogMode='';const opener=lastFocus;lastFocus=null;const active=document.activeElement;if(opener?.isConnected&&(active===document.body||active===document.documentElement||dlg.contains(active)))opener.focus();});
 const label=(l,n,v='',type='text',extra='')=>'<label>'+l+'<input type="'+type+'" name="'+n+'" value="'+esc(v)+'" '+extra+'></label>';
 const select=(l,n,opts,v='')=>'<label>'+l+'<select name="'+n+'">'+opts.map(([k,t])=>'<option value="'+esc(k)+'"'+(String(k)===String(v)?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>';
 const subSelect=(id='',required=false)=>select('Subject','subjectId',[...(required?[]:[['','General']]),...state.subjects.map(s=>[s.id,s.name])],id);
@@ -398,4 +398,4 @@ document.addEventListener('submit',e=>{let f=e.target;if(!f.dataset.form||!accou
 render();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
-<script type="module" src="./auth/app-account.mjs?v=38"></script></body></html>
+<script type="module" src="./auth/app-account.mjs?v=46"></script></body></html>
