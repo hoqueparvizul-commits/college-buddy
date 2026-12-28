@@ -104,6 +104,12 @@ jobs:
           git show 46aba14245863c5e701fb21d674637c152e90632:index.html > "$prior"
           node csv-prefix-test.cjs "$prior"
           node csv-prefix-smoke.cjs "$prior"
+      - name: Verify correction session labels against exact v51
+        run: |
+          prior=$(mktemp)
+          git show 15fe0ad89d5ab7581221b5f351c424218eb2f266:index.html > "$prior"
+          node correction-session-label-test.cjs "$prior"
+          node correction-session-label-smoke.cjs
       - name: Verify absence correction opens its existing note
         run: node correction-note-smoke.cjs
       - name: Verify Google-only authentication and workspace isolation (synthetic only)
