@@ -19,7 +19,7 @@ export function mountGoogleAccountSettings(container,bridge,{confirm=globalThis.
  const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};
  const button=(title,fn,primary=false)=>{const isGoogle=title==='Continue with Google',b=el('button',isGoogle&&busy?'Connecting to Google…':title);b.type='button';b.className='btn '+(primary?'primary':'subtle');b.disabled=busy;b.dataset.accountAction=title==='Hide previous account recovery'||title==='Recover previous attendance'?'previous-recovery':title;
   if(isGoogle){const mark=el('span');mark.innerHTML='<svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5a14.5 14.5 0 0 1 9.8 3.8l7.3-7.1A24 24 0 0 0 2.6 13.3l8.4 6.5A14 14 0 0 1 24 9.5z"/><path fill="#4285F4" d="M46.8 24.5c0-1.4-.1-2.8-.4-4.2H24v8.5h12.9a11 11 0 0 1-4.8 7.3l7.7 6C44.3 38 46.8 32 46.8 24.5z"/><path fill="#FBBC05" d="M11 28.3a14.3 14.3 0 0 1 0-8.6l-8.4-6.5a24 24 0 0 0 0 21.6z"/><path fill="#34A853" d="M24 48c6.5 0 12-2.1 16-5.9l-7.7-6a14.5 14.5 0 0 1-21.3-7.8l-8.4 6.5A24 24 0 0 0 24 48z"/></svg>';mark.className='account-google-mark';mark.setAttribute('aria-hidden','true');b.prepend(mark);b.classList.add('account-google-cta');b.setAttribute('aria-busy',String(busy));}
-  b.addEventListener('click',async event=>{if(busy)return;keyboardAction=event.detail===0&&document.activeElement===b?b.dataset.accountAction:'';busy=true;error='';render();try{await fn()}catch(e){error=e?.message||'Unable to complete this action'}finally{busy=false;render();keyboardAction=''}});return b};
+  b.addEventListener('click',async event=>{if(busy)return;keyboardAction=event.detail===0&&document.activeElement===b?b.dataset.accountAction:'';if(b.dataset.accountAction==='previous-recovery'){showRecovery=!showRecovery;recovery=null;render();keyboardAction='';return;}busy=true;error='';render();try{await fn()}catch(e){error=e?.message||'Unable to complete this action'}finally{busy=false;render();keyboardAction=''}});return b};
  const confirmed=(message,fn)=>async()=>{if(confirm(message))await fn()};
  function download(payload,label){
   const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
@@ -43,7 +43,7 @@ export function mountGoogleAccountSettings(container,bridge,{confirm=globalThis.
  }
  function render(){
   if(!state||!container.isConnected)return;
-  const active=document.activeElement,focusKey=keyboardAction||(container.contains(active)&&active.matches('button[data-account-action]:focus-visible')?active.dataset.accountAction:'');
+  const active=document.activeElement,focusKey=keyboardAction||(container.contains(active)&&active.matches('button[data-account-action]')?active.dataset.accountAction:'');
   const group=(title,kind)=>{const section=el('section');section.className='account-section '+kind;section.append(el(entry||gate?'h2':'h4',title));return section};
   const entry=!!container.closest('.account-entry'),gate=!!container.closest('.account-gate'),authCard=gate;
   const wrap=el('section');wrap.className='card account-card'+(authCard?' account-auth-card':'');
@@ -81,7 +81,7 @@ export function mountGoogleAccountSettings(container,bridge,{confirm=globalThis.
    }
    if(state.canLegacy){
     const backups=group('Previous attendance','account-backups');
-    const toggle=button(showRecovery?'Hide previous account recovery':'Recover previous attendance',async()=>{showRecovery=!showRecovery;recovery=null});
+    const toggle=button(showRecovery?'Hide previous account recovery':'Recover previous attendance',()=>{});
     toggle.setAttribute('aria-expanded',String(showRecovery));toggle.setAttribute('aria-controls','account-recovery-panel');backups.append(toggle);
     const recoveryPanel=el('div');recoveryPanel.id='account-recovery-panel';recoveryPanel.className='account-recovery-panel';recoveryPanel.hidden=!showRecovery;backups.append(recoveryPanel);wrap.append(backups);
     if(showRecovery){

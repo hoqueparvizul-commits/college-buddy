@@ -77,6 +77,8 @@ for(const theme of ['light','dark'])for(const width of [390,820,1366]){
  assert.equal(await hide.getAttribute('aria-expanded'),'true');assert.equal(await page.locator('#account-recovery-panel').isVisible(),true);
  await page.waitForFunction(()=>{const e=document.activeElement;return e?.getAttribute('aria-expanded')==='true'&&e.textContent.trim()==='Hide previous account recovery'&&!e.disabled},{},{timeout:5000});
  assert.equal(await hide.evaluate(e=>document.activeElement===e),true,'Disclosure keyboard focus preserved');
+ await page.evaluate(()=>accountStatus(accountModel));
+ assert.equal(await hide.evaluate(e=>document.activeElement===e),true,'Focused disclosure survives account-status redraw');
  await hide.press('Enter');assert.equal(await page.locator('#account-recovery-panel').isVisible(),false);await capture('settings');
  await page.locator('[data-action=menu]').click();await page.locator('[data-action=account-open]').click();await page.locator('.account-entry h1').waitFor();assert.match(await page.locator('.account-identity-email').textContent(),/^syntheticA-/);await capture('account-entry');await page.getByRole('button',{name:'Back to Home'}).click();await settings();
  assert.equal(await page.locator('.brandtext h1').innerText(),'AttendWise');
