@@ -54,6 +54,12 @@ jobs:
         env:
           CB_PREVIEW_LOG: '1'
         run: node college-buddy-v16-browser-smoke.cjs
+      - name: Verify official GU calendar dates and responsive reference-only overlay
+        run: |
+          prior=$(mktemp)
+          git show a71c310feb129816a642b6735e29cf2f7ba15319:index.html > "$prior"
+          node gu-calendar-test.cjs "$prior"
+          node gu-calendar-smoke.cjs
       - name: Verify upcoming attendance cannot be marked
         run: node future-attendance-smoke.cjs
       - name: Verify semester date order and legacy data preservation

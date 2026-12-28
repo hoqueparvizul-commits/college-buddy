@@ -1,0 +1,28 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const root=__dirname,SYNTHETIC_WORKSPACE_MODULE='const payload=readGuestSafely();connectAccount({save:async value=>localStorage.setItem("college-buddy-rebuild:v2",JSON.stringify(value))},container=>model=>{container.textContent="Synthetic authenticated workspace"});accountSwitch({scope:"account",payload,editable:true});accountStatus({scope:"account",mode:"synced",signedIn:true});';
+const server=http.createServer((req,res)=>{let n=new URL(req.url,'http://local').pathname.slice(1)||'index.html',p=path.resolve(root,n);try{let mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'}[path.extname(p)];if(!p.startsWith(root+'/')||!mime)throw Error();res.writeHead(200,{'Content-Type':mime,'Cache-Control':'no-store'});res.end(fs.readFileSync(p))}catch{res.writeHead(404);res.end()}}); 
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;const browser=await chromium.launch({headless:true,...(process.env.CB_CHROMIUM?{executablePath:process.env.CB_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage']}:{})});
+try{for(const width of [360,390,768,1363]){
+ const ctx=await browser.newContext({viewport:{width,height:900},timezoneId:'Asia/Kolkata',serviceWorkers:'block'}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',r=>{const u=r.request().url();if(u.includes('/auth/app-account.mjs'))return r.fulfill({contentType:'text/javascript',body:SYNTHETIC_WORKSPACE_MODULE});if(!u.startsWith(origin))return r.abort();return r.continue()});
+ await page.addInitScript(()=>{if(localStorage.getItem('college-buddy-rebuild:v2'))return;localStorage.setItem('college-buddy-rebuild:v2',JSON.stringify({version:2,profile:{name:'Synthetic',college:'Test college',semester:'7',target:75,theme:'light'},subjects:[{id:'s',name:'Synthetic Political Science',code:'S',target:75}],records:[{subjectId:'s',date:'2026-12-25',status:'present'}],slots:[],corrections:[],exams:[],tasks:[],holidays:[{id:'personal',title:'Synthetic no-class date',date:'2027-01-14'}],marks:[],gpa:[],history:[],semester:{start:'',end:'',first:'',last:''},readNotices:[],archives:[]}))});
+ await page.goto(origin);await page.getByRole('button',{name:'Calendar',exact:true}).click();
+ const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy-rebuild:v2'))),before=await saved();
+ await page.evaluate(()=>{month=new Date(2026,11,1);selected='2026-12-25';render()});
+ const date=d=>page.locator('button.day[data-id="'+d+'"]');
+ await date('2026-12-25').click();assert.match(await date('2026-12-25').getAttribute('aria-label'),/Attendance recorded.*GU holiday: Christmas Day/);
+ assert.equal(await date('2026-12-25').locator('.recorded-dot').count(),1);assert.equal(await date('2026-12-25').locator('.gu-closure-dot').count(),1);
+ await page.locator('.gu-day-card').getByText('Christmas Day',{exact:true}).waitFor();
+ assert.equal(await date('2026-12-24').locator('.gu-closure-dot').count(),0);assert.equal(await date('2026-12-24').locator('.gu-staff-dot').count(),1);
+ await page.locator('.gu-agenda summary').click();await page.locator('.gu-agenda').getByText('Christmas Eve',{exact:true}).waitFor();
+ await page.locator('[data-action=month-next]').click();await date('2027-01-14').click();
+ await page.locator('.gu-day-card').getByText('Winter vacation',{exact:true}).waitFor();await page.locator('.gu-day-card').getByText('Magh Bihu',{exact:true}).waitFor();
+ assert.equal(await date('2027-01-14').locator('.holiday-dot').count(),1);assert.equal(await date('2027-01-14').locator('.gu-closure-dot').count(),1);
+ assert.equal(await date('2027-01-18').locator('.gu-closure-dot').count(),1);assert.equal(await date('2027-01-19').locator('.gu-closure-dot').count(),0);assert.equal(await date('2027-01-19').locator('.gu-academic-dot').count(),1);
+ await page.locator('.gu-agenda').getByText('Winter vacation',{exact:true}).waitFor();
+ assert.match(await page.locator('.gu-agenda .gu-source-links a').first().getAttribute('href'),/GU-Academic-Calendar-2026-27-UG-PG-1.pdf/);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'January responsive '+width);
+ await page.evaluate(()=>{month=new Date(2027,6,1);selected='2027-07-31';render()});await date('2027-07-31').click();await page.locator('.gu-day-card').getByText('Summer vacation',{exact:true}).waitFor();assert.equal(await date('2027-07-01').locator('.gu-closure-dot').count(),1);assert.equal(await date('2027-07-31').locator('.gu-closure-dot').count(),1);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'July responsive '+width);
+ assert.deepEqual(await saved(),before,'calendar view must not write or mutate records');assert.deepEqual(errors,[]);console.log('PASS GU official holiday, vacation, academic and staff markers; month list, day details, source, unchanged records at '+width+'px');await ctx.close();
+}}finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
