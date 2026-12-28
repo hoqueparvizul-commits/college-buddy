@@ -1,5 +1,5 @@
 # College Buddy v18 — Google account, private attendance sync
-Draft candidate, not published. Normal v17 GitHub sign-in UI replaced with Google only through Firebase Authentication (Spark). No Google Cloud client ID/secret, SMS, email-password, analytics, payment or unrelated feature. Existing old Supabase data remain unchanged. Firebase public API key is browser configuration, not a credential or service account.
+Historical release notes for v18. This Google-only design has since shipped and evolved (live as AttendWise v55); details below describe the v18 candidate as written then, not the current release. Normal v17 GitHub sign-in UI replaced with Google only through Firebase Authentication (Spark). No Google Cloud client ID/secret, SMS, email-password, analytics, payment or unrelated feature. Existing old Supabase data remain unchanged. Firebase public API key is browser configuration, not a credential or service account.
 
 ## Secure migration and Google account
 - Google popup sign-in is official Firebase Auth; creates/signs into an account. Cross-origin redirect storage is blocked on Safari and other browsers. If installed app popup fails, open canonical app in Chrome/Safari, allow popup, then return to installed app. Actual iPad PWA flow must be tested.
