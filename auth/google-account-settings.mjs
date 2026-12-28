@@ -33,7 +33,7 @@ export function mountGoogleAccountSettings(container,bridge,{confirm=globalThis.
     if(file.size>5*1024*1024)throw Error('Backup file is too large');
     const source=JSON.parse(await file.text());
     if(generation!==bridge.generation)throw Error('Google account changed; select the backup again');
-    if(!bridge.validate(source,true))throw Error('Backup contains invalid data, duplicate or empty class IDs, invalid weekly class days or times, or impossible calendar dates. Original kept; no attendance was copied.');
+    if(!bridge.validate(source,true))throw Error('Backup contains invalid data, duplicate or empty class IDs, invalid weekly class days or times, missing subject IDs, or impossible calendar dates. Original kept; no attendance was copied.');
     const projected=bridge.project(source),total=count(projected);
     if(!confirm('Copy '+total+' attendance records from this file into your empty Google account? Existing records in the file and on this device stay unchanged.'))return;
     if(generation!==bridge.generation)throw Error('Google account changed');
@@ -43,7 +43,7 @@ export function mountGoogleAccountSettings(container,bridge,{confirm=globalThis.
  }
  function render(){
   if(!state||!container.isConnected)return;
-  const active=document.activeElement,focusKey=keyboardAction||(container.contains(active)&&active.matches('button[data-account-action]:focus-visible')?active.dataset.accountAction:'');
+  const active=document.activeElement,focusKey=keyboardAction||(container.contains(active)&&active.matches('button[data-account-action]')?active.dataset.accountAction:'');
   const group=(title,kind)=>{const section=el('section');section.className='account-section '+kind;section.append(el(entry||gate?'h2':'h4',title));return section};
   const entry=!!container.closest('.account-entry'),gate=!!container.closest('.account-gate'),authCard=gate;
   const wrap=el('section');wrap.className='card account-card'+(authCard?' account-auth-card':'');
@@ -81,23 +81,30 @@ export function mountGoogleAccountSettings(container,bridge,{confirm=globalThis.
    }
    if(state.canLegacy){
     const backups=group('Previous attendance','account-backups');
-    const toggle=button(showRecovery?'Hide previous account recovery':'Recover previous attendance',async()=>{showRecovery=!showRecovery;recovery=null});
-    toggle.setAttribute('aria-expanded',String(showRecovery));toggle.setAttribute('aria-controls','account-recovery-panel');backups.append(toggle);
-    const recoveryPanel=el('div');recoveryPanel.id='account-recovery-panel';recoveryPanel.className='account-recovery-panel';recoveryPanel.hidden=!showRecovery;backups.append(recoveryPanel);wrap.append(backups);
-    if(showRecovery){
-     recoveryPanel.append(el('p','Previous attendance account recovery is read-only. Export the older attendance to a private file; import it separately into an empty Google account if you choose.'));
-     recoveryPanel.append(button('Check previous account backup',async()=>{recovery=await bridge.legacyExport()}));
-     if(recovery===null&&state.canLegacyVerify)
-      recoveryPanel.append(button('Verify previous account for recovery only',confirmed('Verify your previous attendance account using its old GitHub sign-in solely to recover a private backup? Google remains the app sign-in; this does not transfer attendance.',()=>bridge.legacyVerify())));
-     if(recovery!==null){
-      if(!recovery.found)recoveryPanel.append(el('p','No attendance backup was found in the previous account.'));
-      else{
-       if(recovery.cloud)recoveryPanel.append(button('Download cloud backup · '+count(recovery.cloud)+' records',()=>download(recovery.cloud,'cloud')));
-       if(recovery.local&&(!recovery.cloud||!equal(recovery.local,recovery.cloud)))recoveryPanel.append(button('Download '+(recovery.localDirty?'unsynced ':'')+'local draft · '+count(recovery.local)+' records',()=>download(recovery.local,'local')));
-       if(recovery.localDirty&&recovery.cloud)recoveryPanel.append(el('p','Your earlier local draft and cloud copy may differ. Keep both files; choose the correct full backup explicitly.'));
-      }
-     }else recoveryPanel.append(el('p','If you no longer have the previous session, use its exported local backup. No old account will be changed.'));
+    const toggle=el('button');toggle.type='button';toggle.className='btn subtle';toggle.dataset.accountAction='previous-recovery';
+    const recoveryPanel=el('div');recoveryPanel.id='account-recovery-panel';recoveryPanel.className='account-recovery-panel';
+    toggle.setAttribute('aria-controls',recoveryPanel.id);backups.append(toggle,recoveryPanel);wrap.append(backups);
+    function updateDisclosure(){
+     toggle.textContent=showRecovery?'Hide previous account recovery':'Recover previous attendance';toggle.disabled=busy;
+     toggle.setAttribute('aria-expanded',String(showRecovery));recoveryPanel.hidden=!showRecovery;recoveryPanel.replaceChildren();
+     if(showRecovery){
+      recoveryPanel.append(el('p','Previous attendance account recovery is read-only. Export the older attendance to a private file; import it separately into an empty Google account if you choose.'));
+      recoveryPanel.append(button('Check previous account backup',async()=>{recovery=await bridge.legacyExport()}));
+      if(recovery===null&&state.canLegacyVerify)
+       recoveryPanel.append(button('Verify previous account for recovery only',confirmed('Verify your previous attendance account using its old GitHub sign-in solely to recover a private backup? Google remains the app sign-in; this does not transfer attendance.',()=>bridge.legacyVerify())));
+      if(recovery!==null){
+       if(!recovery.found)recoveryPanel.append(el('p','No attendance backup was found in the previous account.'));
+       else{
+        if(recovery.cloud)recoveryPanel.append(button('Download cloud backup · '+count(recovery.cloud)+' records',()=>download(recovery.cloud,'cloud')));
+        if(recovery.local&&(!recovery.cloud||!equal(recovery.local,recovery.cloud)))recoveryPanel.append(button('Download '+(recovery.localDirty?'unsynced ':'')+'local draft · '+count(recovery.local)+' records',()=>download(recovery.local,'local')));
+        if(recovery.localDirty&&recovery.cloud)recoveryPanel.append(el('p','Your earlier local draft and cloud copy may differ. Keep both files; choose the correct full backup explicitly.'));
+       }
+      }else recoveryPanel.append(el('p','If you no longer have the previous session, use its exported local backup. No old account will be changed.'));
+     }
     }
+    // A local disclosure changes only its own label, state and contents. Never
+    // detach the button receiving native keyboard activation.
+    toggle.addEventListener('click',()=>{if(busy||!toggle.isConnected||!state.canLegacy)return;showRecovery=!showRecovery;recovery=null;updateDisclosure()});updateDisclosure();
    }else{recovery=null;showRecovery=false}
    const session=group('Session & device data','account-session'),actions=el('div');actions.className='account-action-grid';
    if(state.signedIn)actions.append(button('Export previous device records',confirmed('Export the previous local attendance records as a private file without uploading or changing anything?',()=>download(bridge.localBackup(),'device'))));
@@ -109,5 +116,13 @@ export function mountGoogleAccountSettings(container,bridge,{confirm=globalThis.
   container.replaceChildren(wrap);
   if(focusKey&&!busy){const next=[...wrap.querySelectorAll('button[data-account-action]')].find(b=>!b.disabled&&b.dataset.accountAction===focusKey&&b.getClientRects().length);next?.focus({preventScroll:true})}
  }
- return model=>{state=model;render()};
+ let renderedGeneration;
+ return model=>{
+  const generation=bridge.generation;
+  // Repeated status notifications carry no new display state. A generation
+  // change must still discard recovery state even if the labels match.
+  if(state&&generation===renderedGeneration&&equal(state,model)&&container.firstElementChild?.classList.contains('account-card'))return;
+  if(renderedGeneration!==undefined&&generation!==renderedGeneration){recovery=null;showRecovery=false;}
+  state=model;renderedGeneration=generation;render();
+ };
 }

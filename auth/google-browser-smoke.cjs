@@ -70,11 +70,20 @@ for(const theme of ['light','dark'])for(const width of [390,820,1366]){
  assert.equal(await page.locator('.account-status-box[data-mode=synced] [role=status]').textContent(),'Cloud backup verified.');
  assert.match(await page.locator('.account-identity-email').textContent(),/^syntheticA-/);
  const recovery=page.getByRole('button',{name:'Recover previous attendance'});assert.equal(await recovery.getAttribute('aria-expanded'),'false');
- await recovery.focus();await recovery.press('Enter');const hide=page.getByRole('button',{name:'Hide previous account recovery'});
+ // Account-state redraws can replace the disclosure between locator focus and key dispatch.
+ const recoveryNode=await recovery.elementHandle();await recovery.focus();
+ await page.waitForFunction(()=>{const e=document.activeElement;return e?.dataset.accountAction==='previous-recovery'&&!e.disabled&&e.getAttribute('aria-expanded')==='false'&&e.textContent.trim()==='Recover previous attendance'&&document.querySelector('.account-status-box')?.dataset.mode==='synced'},{},{timeout:5000});
+ await page.keyboard.press('Enter');const hide=page.getByRole('button',{name:'Hide previous account recovery'});
  assert.equal(await hide.getAttribute('aria-expanded'),'true');assert.equal(await page.locator('#account-recovery-panel').isVisible(),true);
  await page.waitForFunction(()=>{const e=document.activeElement;return e?.getAttribute('aria-expanded')==='true'&&e.textContent.trim()==='Hide previous account recovery'&&!e.disabled},{},{timeout:5000});
  assert.equal(await hide.evaluate(e=>document.activeElement===e),true,'Disclosure keyboard focus preserved');
- await hide.press('Enter');assert.equal(await page.locator('#account-recovery-panel').isVisible(),false);await capture('settings');
+ assert.equal(await hide.evaluate((e,original)=>e===original&&original.isConnected,recoveryNode),true,'Native activation keeps the original disclosure DOM button');
+ await page.evaluate(()=>accountStatus(accountModel));
+ assert.equal(await hide.evaluate(e=>document.activeElement===e),true,'Focused disclosure survives account-status redraw');
+ assert.equal(await hide.evaluate((e,original)=>e===original&&original.isConnected,recoveryNode),true,'Equivalent status does not replace the focused button');
+ await page.evaluate(()=>{lastFocus=document.querySelector('#more');document.querySelector('#dlg').dispatchEvent(new Event('close'))});
+ assert.equal(await hide.evaluate(e=>document.activeElement===e),true,'A delayed dialog close cannot steal newer keyboard focus');
+ await hide.press('Enter');assert.equal(await page.locator('#account-recovery-panel').isVisible(),false);assert.equal(await recovery.evaluate((e,original)=>e===original&&document.activeElement===e,recoveryNode),true,'Collapsed disclosure keeps keyboard focus and identity');await capture('settings');
  await page.locator('[data-action=menu]').click();await page.locator('[data-action=account-open]').click();await page.locator('.account-entry h1').waitFor();assert.match(await page.locator('.account-identity-email').textContent(),/^syntheticA-/);await capture('account-entry');await page.getByRole('button',{name:'Back to Home'}).click();await settings();
  assert.equal(await page.locator('.brandtext h1').innerText(),'AttendWise');
  assert.equal(await page.locator('.brandtext small').innerText(),'Run by Parvizul');
@@ -104,7 +113,18 @@ for(const theme of ['light','dark'])for(const width of [390,820,1366]){
   const fileInput=page.locator('#account-panel input[type=file]'),originalInput=await fileInput.elementHandle();
   await fileInput.setInputFiles({name:'malformed-attendance.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
   await page.waitForFunction(input=>!input.isConnected,originalInput,{timeout:5000});
-  await page.getByText('Backup contains invalid data, duplicate or empty class IDs, invalid weekly class days or times, or impossible calendar dates. Original kept; no attendance was copied.',{exact:true}).waitFor();
+  await page.getByText('Backup contains invalid data, duplicate or empty class IDs, invalid weekly class days or times, missing subject IDs, or impossible calendar dates. Original kept; no attendance was copied.',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>JSON.stringify([...window.__fbTest.rows])),originalRows);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('college-buddy-rebuild:v2')),original);
+  assert.equal(invalidBackupDialogs,0);
+ }
+ for(const archived of [false,true])for(const id of ['', '   ']){
+  const bad=JSON.parse(original),target=archived?bad.archives[0].data:bad,old=target.subjects[0].id;target.subjects[0].id=id;
+  for(const key of ['records','slots','exams','tasks','marks','corrections'])for(const row of target[key]||[])if(row.subjectId===old)row.subjectId=id;
+  const fileInput=page.locator('#account-panel input[type=file]'),originalInput=await fileInput.elementHandle();
+  await fileInput.setInputFiles({name:'malformed-subject.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
+  await page.waitForFunction(input=>!input.isConnected,originalInput,{timeout:5000});
+  await page.getByText('Backup contains invalid data, duplicate or empty class IDs, invalid weekly class days or times, missing subject IDs, or impossible calendar dates. Original kept; no attendance was copied.',{exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>JSON.stringify([...window.__fbTest.rows])),originalRows);
   assert.equal(await page.evaluate(()=>localStorage.getItem('college-buddy-rebuild:v2')),original);
   assert.equal(invalidBackupDialogs,0);
