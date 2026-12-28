@@ -70,7 +70,10 @@ for(const theme of ['light','dark'])for(const width of [390,820,1366]){
  assert.equal(await page.locator('.account-status-box[data-mode=synced] [role=status]').textContent(),'Cloud backup verified.');
  assert.match(await page.locator('.account-identity-email').textContent(),/^syntheticA-/);
  const recovery=page.getByRole('button',{name:'Recover previous attendance'});assert.equal(await recovery.getAttribute('aria-expanded'),'false');
- await recovery.focus();await recovery.press('Enter');const hide=page.getByRole('button',{name:'Hide previous account recovery'});
+ // Account-state redraws can replace the disclosure between locator focus and key dispatch.
+ await recovery.focus();
+ await page.waitForFunction(()=>{const e=document.activeElement;return e?.dataset.accountAction==='previous-recovery'&&!e.disabled&&e.getAttribute('aria-expanded')==='false'&&e.textContent.trim()==='Recover previous attendance'&&document.querySelector('.account-status-box')?.dataset.mode==='synced'},{},{timeout:5000});
+ await page.keyboard.press('Enter');const hide=page.getByRole('button',{name:'Hide previous account recovery'});
  assert.equal(await hide.getAttribute('aria-expanded'),'true');assert.equal(await page.locator('#account-recovery-panel').isVisible(),true);
  await page.waitForFunction(()=>{const e=document.activeElement;return e?.getAttribute('aria-expanded')==='true'&&e.textContent.trim()==='Hide previous account recovery'&&!e.disabled},{},{timeout:5000});
  assert.equal(await hide.evaluate(e=>document.activeElement===e),true,'Disclosure keyboard focus preserved');
