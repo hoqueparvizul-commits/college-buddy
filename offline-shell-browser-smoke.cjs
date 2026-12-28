@@ -17,7 +17,7 @@ const server=http.createServer((req,res)=>{
      const timeout=setTimeout(()=>reject(Error('Worker did not settle: '+w.state)),20000);
      w.addEventListener('statechange',()=>{if(['activated','redundant'].includes(w.state)){clearTimeout(timeout);resolve()}});
     });
-    const cache=await caches.open('college-buddy-rebuild-v56'),keys=(await cache.keys()).map(x=>new URL(x.url).pathname);
+    const cache=await caches.open('college-buddy-rebuild-v57'),keys=(await cache.keys()).map(x=>new URL(x.url).pathname);
     return {state:w.state,keys};
    });
    assert.equal(outcome.state,expected,fail);
