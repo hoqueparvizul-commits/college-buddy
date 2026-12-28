@@ -12,13 +12,13 @@ assert.throws(()=>configured({...config,projectId:'other'}));
 assert.equal(FIREBASE_VERSION,'13.5.0');
 const A='SyntheticFirebaseUID000000001',B='SyntheticFirebaseUID000000002';
 const uidUser=uid=>({uid,emailVerified:true,isAnonymous:false,providerData:[{providerId:'google.com'}]});
-const auth={currentUser:null,authStateReady:async()=>{}};let listener,watcher,online=true,calls=[],rows=new Map(),next=A;
+const auth={currentUser:null,authStateReady:async()=>{}};let listener,watcher,online=true,calls=[],rows=new Map(),next=A;let tokenOverride={},reloadFailure=null;
 const sdkAuth={
- initializeAuth(app,opts){assert.equal(opts.persistence.length,3);return auth},
+ initializeAuth(app,opts){assert.deepEqual(opts.persistence,[sdkAuth.indexedDBLocalPersistence,sdkAuth.browserLocalPersistence]);return auth},
  indexedDBLocalPersistence:{},browserLocalPersistence:{},browserSessionPersistence:{},browserPopupRedirectResolver:{},
  GoogleAuthProvider:class{setCustomParameters(v){calls.push(v)}},
- reload:async u=>{if(!online)throw Object.assign(Error('offline'),{code:'auth/network-request-failed'});assert.equal(u.uid,auth.currentUser.uid)},
- getIdTokenResult:async u=>{listener?.(u);return {signInProvider:'google.com',claims:{email_verified:true},expirationTime:new Date(Date.now()+3600000).toISOString()}},
+ reload:async u=>{if(reloadFailure)throw Object.assign(Error(reloadFailure),{code:reloadFailure});if(!online)throw Object.assign(Error('offline'),{code:'auth/network-request-failed'});assert.equal(u.uid,auth.currentUser.uid)},
+ getIdTokenResult:async u=>{listener?.(u);return {signInProvider:'google.com',claims:{email_verified:true,sub:u.uid},expirationTime:new Date(Date.now()+3600000).toISOString(),...tokenOverride}},
  onIdTokenChanged(a,cb){listener=cb;return()=>listener=null},
  signInWithPopup:async(a,provider)=>{calls.push('google-popup');auth.currentUser=uidUser(next);listener(auth.currentUser);return {user:auth.currentUser}},
  signOut:async()=>{auth.currentUser=null;listener(null)}
@@ -41,7 +41,7 @@ const baseline=JSON.stringify(guest);let view,states=[],locks=new Set();
 let bridge=new FirebaseBridge({config,storage,clientFactory:c=>bootFirebase(c,loader),validate,upgrade,fresh,readGuest:()=>guest,
  switchView:v=>{view=v},onStatus:s=>states.push(s),
  lock:async id=>{if(locks.has(id))return null;locks.add(id);return()=>locks.delete(id)}});
-await bridge.start();assert.equal(view.scope,'locked');assert.equal(view.editable,false);assert.equal(rows.size,0);
+assert.equal(states[0].mode,'checking-session');await bridge.start();assert.equal(view.scope,'locked');assert.equal(view.editable,false);assert.equal(rows.size,0);
 await bridge.signInGoogle();await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));
 assert.equal(view.scope,'account');assert.equal(view.payload,null);assert.equal(rows.size,0);assert.throws(()=>bridge.importGuest(),/Confirm/);
 await bridge.importGuest({confirmed:true});
@@ -55,6 +55,10 @@ bridge.close();online=false;
 const resumed=new FirebaseBridge({config,storage,clientFactory:c=>bootFirebase(c,loader),validate,upgrade,fresh,readGuest:()=>guest,switchView:v=>{view=v},lock:async()=>()=>{}});
 await resumed.start();assert.equal(view.scope,'account');assert.equal(view.editable,true);assert.equal(view.payload.records.length,600);assert.equal(resumed.mode,'offline-or-error');resumed.close();online=true;
 assert.equal(await (await bootFirebase(config,loader)).verify(auth.currentUser),A);
+const restored=(await bootFirebase(config,loader));const exactJournal=storageRows.get('college-buddy:firebase:v1:'+A);
+for(const invalid of [{expirationTime:'bad'},{expirationTime:new Date(Date.now()-5000).toISOString()},{signInProvider:'password'},{claims:{email_verified:false,sub:A}},{claims:{email_verified:true,sub:B}}]){tokenOverride=invalid;await assert.rejects(()=>restored.verify(auth.currentUser));assert.equal(storageRows.get('college-buddy:firebase:v1:'+A),exactJournal)}
+tokenOverride={};reloadFailure='auth/user-token-expired';await assert.rejects(()=>restored.verify(auth.currentUser));reloadFailure=null;online=false;assert.equal(await restored.verify(auth.currentUser),A);tokenOverride={expirationTime:new Date(Date.now()-5000).toISOString()};await assert.rejects(()=>restored.verify(auth.currentUser));tokenOverride={};online=true;assert.equal(storageRows.get('college-buddy:firebase:v1:'+A),exactJournal);
+
 bridge=new FirebaseBridge({config,storage,clientFactory:c=>bootFirebase(c,loader),validate,upgrade,fresh,readGuest:()=>guest,switchView:v=>{view=v},onStatus:s=>states.push(s),lock:async id=>{if(locks.has(id))return null;locks.add(id);return()=>locks.delete(id)}});
 await bridge.start();assert.equal(view.scope,'account');
 

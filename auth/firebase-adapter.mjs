@@ -13,7 +13,7 @@ export async function bootFirebase(c,load=path=>import(URLBASE+path)){
  if(!configured(c))throw Error('Google sign-in is not configured');
  const [a,b]=await Promise.all([load('firebase-app.js'),load('firebase-auth.js')]);
  const app=a.initializeApp({apiKey:c.apiKey,authDomain:c.authDomain,projectId:c.projectId,appId:c.appId},'CollegeBuddyAttendance');
- const auth=b.initializeAuth(app,{persistence:[b.indexedDBLocalPersistence,b.browserLocalPersistence,b.browserSessionPersistence],popupRedirectResolver:b.browserPopupRedirectResolver});
+ const auth=b.initializeAuth(app,{persistence:[b.indexedDBLocalPersistence,b.browserLocalPersistence],popupRedirectResolver:b.browserPopupRedirectResolver});
  const provider=new b.GoogleAuthProvider();
  // Scope to standard Google identity; never request Drive, Gmail, or provider refresh tokens separately.
  provider.setCustomParameters({prompt:'select_account'});
@@ -27,9 +27,9 @@ export async function bootFirebase(c,load=path=>import(URLBASE+path)){
   catch(error){
    if(error?.code!=='auth/network-request-failed')throw error;
    token=await b.getIdTokenResult(user,false);
-   if(!Number.isFinite(Date.parse(token.expirationTime))||Date.parse(token.expirationTime)<=Date.now())throw Error('Google session has expired');
   }
-  if(auth.currentUser?.uid!==user.uid||token.signInProvider!=='google.com'||token.claims.email_verified!==true||user.emailVerified!==true||!user.providerData.some(p=>p.providerId==='google.com'))throw Error('Google session could not be verified');
+  if(!Number.isFinite(Date.parse(token.expirationTime))||Date.parse(token.expirationTime)<=Date.now())throw Error('Google session has expired');
+  if(auth.currentUser?.uid!==user.uid||token.signInProvider!=='google.com'||token.claims?.email_verified!==true||token.claims?.sub!==user.uid||user.emailVerified!==true||!user.providerData.some(p=>p.providerId==='google.com'))throw Error('Google session could not be verified');
   return user.uid;
  };
  return {auth,ready:()=>auth.authStateReady(),current:()=>auth.currentUser,subscribe:cb=>b.onIdTokenChanged(auth,cb),

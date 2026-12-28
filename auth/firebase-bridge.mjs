@@ -1,6 +1,6 @@
 import {AttendanceSync} from './sync-core.mjs?v=18';
 import {attendanceProjection,cloudValidator,holdWorkspaceLock} from './account-bridge.mjs?v=37';
-import {configured,bootFirebase,FIREBASE_UID,MAX_BYTES} from './firebase-adapter.mjs?v=33';
+import {configured,bootFirebase,FIREBASE_UID,MAX_BYTES} from './firebase-adapter.mjs?v=54';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const scopeKey='college-buddy:firebase:v1:';
 const safeError=code=>({'auth/popup-blocked':'Your browser blocked the sign-in window. Open AttendWise in Chrome or Safari and allow the pop-up.','auth/popup-closed-by-user':'Google sign-in was cancelled.','auth/unauthorized-domain':'Google sign-in is not available on this domain.','auth/operation-not-allowed':'Google sign-in is not enabled.','auth/network-request-failed':'Network unavailable. Try again later.'}[code]||'Google sign-in failed. Try again in your browser.');
@@ -8,8 +8,8 @@ export class FirebaseBridge{
  constructor({config,storage,clientFactory=bootFirebase,validate,upgrade,fresh,readGuest,switchView=()=>{},onStatus=()=>{},lock=holdWorkspaceLock,legacy=null}){
   Object.assign(this,{config,storage,clientFactory,validate,upgrade,fresh,readGuest,switchView,onStatus,lock,legacy});
   this.client=null;this.controller=null;this.stopWatch=null;this.releaseLock=null;this.unsubscribe=null;
-  this.scope='locked';this.mode='not-configured';this.userId=null;this.accountEmail='';this.pendingUid=null;this.generation=0;this.closed=false;
-  this.providers={state:'not-configured',google:false};this.verifiedEmpty=false;this.initializing=false;this.status();
+  this.scope='locked';this.mode=config?.releaseEnabled===true?'checking-session':'not-configured';this.userId=null;this.accountEmail='';this.pendingUid=null;this.generation=0;this.closed=false;
+  this.providers={state:config?.releaseEnabled===true?'checking':'not-configured',google:false};this.verifiedEmpty=false;this.initializing=false;this.status();
  }
  isExistingBlank(){const now=this.controller?.current;return !!now&&!now.dirty&&this.mode==='synced'&&JSON.stringify(now.payload)===JSON.stringify(this.project(this.fresh()))}
  status(){this.onStatus({scope:this.scope,mode:this.mode,providers:{...this.providers},signedIn:!!this.userId,accountEmail:this.accountEmail,canSignOut:!!this.client?.current(),canImport:this.scope==='account'&&(this.verifiedEmpty&&!this.controller?.current||this.isExistingBlank()),canStartEmpty:this.scope==='account'&&this.verifiedEmpty&&!this.controller?.current,dirty:!!this.controller?.current?.dirty,conflict:!!this.controller?.conflict,canLegacy:!!this.userId&&!!this.legacy,canLegacyVerify:!!this.userId&&!!this.legacy?.allowLegacyOAuth})}
@@ -22,7 +22,7 @@ export class FirebaseBridge{
  }
  lockView(mode='checking-session'){this.scope='locked';this.mode=mode;this.switchView({scope:'locked',payload:null,editable:false});this.status()}
  async start(){
-  if(this.closed)return;
+  if(this.closed||this.initializing)return;
   if(!configured(this.config)){this.signedOut();return}
   this.lockView();this.initializing=true;
   try{
@@ -114,7 +114,7 @@ export class FirebaseBridge{
   if(await this.client.verify(this.client.current())!==uid||gen!==this.generation)throw Error('Google account changed');
   return this.legacy.verifyExisting();
  }
- async retry(){if(['signing-out','signout-failed'].includes(this.mode))return;if(this.controller)return this.controller.sync();if(this.client&&this.providers.google)return this.activate(this.client.current());this.unsubscribe?.();this.unsubscribe=null;this.client=null;return this.start()}
+ async retry(){if(this.initializing||['signing-out','signout-failed'].includes(this.mode))return;if(this.controller)return this.controller.sync();if(this.client&&this.providers.google)return this.activate(this.client.current());this.unsubscribe?.();this.unsubscribe=null;this.client=null;return this.start()}
  resolve(choice){if(this.scope!=='account'||!this.controller)throw Error('No active account');return this.controller.resolve(choice)}
  async signOut({keepPending=false}={}){
   if(!this.client){this.detach();this.signedOut();return}
