@@ -88,7 +88,7 @@ export class FirebaseBridge{
  importData(source,{confirmed=false}={}){
   if(!confirmed||this.scope!=='account'||!this.controller)throw Error('Confirm first upload into a verified empty Google account');
   // New imports require real calendar dates, valid weekly class days/times and unique nonempty class IDs; existing account reads/recovery stay compatible.
-  if(!this.validate(source,true))throw Error('Backup contains invalid data, duplicate or empty class IDs, invalid weekly class days or times, or impossible calendar dates. Original kept; no attendance was copied.');
+  if(!this.validate(source,true))throw Error('Backup contains invalid data, duplicate or empty class IDs, invalid weekly class days or times, missing subject IDs, or impossible calendar dates. Original kept; no attendance was copied.');
   const projected=this.project(source);
   if(this.verifiedEmpty&&!this.controller.current)return this.controller.importGuest(projected);
   if(this.isExistingBlank())return this.controller.edit(projected);
