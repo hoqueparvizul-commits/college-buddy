@@ -11,15 +11,15 @@ export const MAX_BYTES=900000;
 export const FIREBASE_UID=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(id);
 export const configured=c=>c.releaseEnabled===true;
 const userFor=uid=>({uid,email:uid+'-long-synthetic-address-for-responsive-testing@example.invalid'});
-let current=sessionStorage.getItem('test-user')?userFor(sessionStorage.getItem('test-user')):null,listener=null,rows=new Map(JSON.parse(sessionStorage.getItem('test-rows')||'[]')),next='syntheticA',calls=[];let offline=sessionStorage.getItem('test-offline')==='yes',fail=false;const persist=()=>sessionStorage.setItem('test-rows',JSON.stringify([...rows]));
+let current=localStorage.getItem('test-user')?userFor(localStorage.getItem('test-user')):null,listener=null,rows=new Map(JSON.parse(localStorage.getItem('test-rows')||'[]')),next='syntheticA',calls=[];let offline=localStorage.getItem('test-offline')==='yes',fail=false;const persist=()=>localStorage.setItem('test-rows',JSON.stringify([...rows]));
 const copy=x=>JSON.parse(JSON.stringify(x));
-window.__fbTest={rows,calls,next(){next='syntheticB'},fail(){fail=true},offline(){offline=true;sessionStorage.setItem('test-offline','yes')},online(){offline=false;sessionStorage.removeItem('test-offline')}};
+window.__fbTest={rows,calls,badSession:()=>localStorage.setItem('test-invalid','yes'),goodSession:()=>localStorage.removeItem('test-invalid'),next(){next='syntheticB'},fail(){fail=true},offline(){offline=true;localStorage.setItem('test-offline','yes')},online(){offline=false;localStorage.removeItem('test-offline')}};
 export async function bootFirebase(){
  calls.push('boot');
  const check=id=>{if(id!==current?.uid)throw Error('unauthorized')};
  return {ready:async()=>{},current:()=>current,subscribe:cb=>{listener=cb;return()=>{listener=null}},
- signIn:async()=>{calls.push('Google popup');if(fail||offline){fail=false;throw Object.assign(Error('network'),{code:'auth/network-request-failed'})}current=userFor(next);sessionStorage.setItem('test-user',next);listener(current)},signOut:async()=>{current=null;sessionStorage.removeItem('test-user');listener(null)},
- verify:async user=>{check(user.uid);return user.uid},
+ signIn:async()=>{calls.push('Google popup');if(fail||offline){fail=false;throw Object.assign(Error('network'),{code:'auth/network-request-failed'})}current=userFor(next);localStorage.setItem('test-user',next);listener(current)},signOut:async()=>{current=null;localStorage.removeItem('test-user');listener(null)},
+ verify:async user=>{check(user.uid);if(localStorage.getItem('test-invalid')==='yes')throw Error('Invalid mock session');return user.uid},
  backend:async uid=>({read:async id=>{check(id);if(offline)throw Error('offline');return rows.has(id)?copy(rows.get(id)):null},
  create:async(id,payload)=>{check(id);if(rows.has(id))return null;const r={user_id:id,revision:1,payload:copy(payload)};rows.set(id,r);persist();return copy(r)},
  cas:async(id,rev,payload)=>{check(id);if(rows.get(id)?.revision!==rev)return null;const r={user_id:id,revision:rev+1,payload:copy(payload)};rows.set(id,r);persist();return copy(r)},watch:()=>()=>{} })};
@@ -37,10 +37,10 @@ for(const theme of ['light','dark'])for(const width of [390,820,1366]){
   assert(geometry.scroll<=geometry.w+2,'App horizontal overflow: '+JSON.stringify(geometry));assert.deepEqual(geometry.off,[],'Clipped account or settings controls');assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
   if(theme==='dark')await page.screenshot({path:path.join(output,width+'-'+name+'.png'),fullPage:true,animations:'disabled'});
  }
- await page.route('**/*',async route=>{const url=route.request().url();if(url.endsWith('/auth/firebase-config.mjs'))return route.fulfill({contentType:'text/javascript',body:'export default {releaseEnabled:'+enabled+'}'});
+ await context.route('**/*',async route=>{const url=route.request().url();if(url.endsWith('/auth/firebase-config.mjs'))return route.fulfill({contentType:'text/javascript',body:'export default {releaseEnabled:'+enabled+'}'});
  if(new URL(url).pathname.endsWith('/auth/firebase-adapter.mjs'))return route.fulfill({contentType:'text/javascript',body:MOCK});
  if(!url.startsWith(origin))return route.abort();return route.continue()});
- await page.addInitScript(()=>{if(localStorage.getItem('college-buddy-rebuild:v2'))return;const subjects=[{id:'synthetic',name:'Synthetic paper',code:'T',target:75}];const mk=(n,y)=>Array.from({length:n},(_,i)=>({subjectId:'synthetic',date:new Date(Date.UTC(y,0,1+i)).toISOString().slice(0,10),status:i%3?'present':'absent'}));const semester={start:'',end:'',first:'',last:''};const data={subjects,records:mk(600,2024),exams:[],tasks:[],slots:[],holidays:[],marks:[],gpa:[],history:[],semester,readNotices:[],corrections:[]};localStorage.setItem('college-buddy-rebuild:v2',JSON.stringify({version:2,profile:{name:'Synthetic Guest',college:'Test College',semester:'7',target:75,theme:'light',roll:'guest-only'},...data,archives:[{id:'6',data:{...data,records:mk(144,2023)}}]}))});
+ await page.addInitScript(()=>{if(location.origin==='null'||localStorage.getItem('college-buddy-rebuild:v2'))return;const subjects=[{id:'synthetic',name:'Synthetic paper',code:'T',target:75}];const mk=(n,y)=>Array.from({length:n},(_,i)=>({subjectId:'synthetic',date:new Date(Date.UTC(y,0,1+i)).toISOString().slice(0,10),status:i%3?'present':'absent'}));const semester={start:'',end:'',first:'',last:''};const data={subjects,records:mk(600,2024),exams:[],tasks:[],slots:[],holidays:[],marks:[],gpa:[],history:[],semester,readNotices:[],corrections:[]};localStorage.setItem('college-buddy-rebuild:v2',JSON.stringify({version:2,profile:{name:'Synthetic Guest',college:'Test College',semester:'7',target:75,theme:'light',roll:'guest-only'},...data,archives:[{id:'6',data:{...data,records:mk(144,2023)}}]}))});
  async function settings(){await page.locator('[data-action=menu]').click();await page.locator('[data-action=settings]').click()}
  await page.goto(origin+'/?account=1#stats');await page.getByText('Google sign-in is unavailable.',{exact:true}).waitFor();
  assert.equal(await page.locator('#nav .nav-btn').count(),0);assert.equal(await page.getByRole('button',{name:'Continue with Google'}).count(),0);assert.equal(await page.locator('.account-status-box[data-mode=not-configured]').count(),1);assert.equal(await page.locator('.account-identity-email').count(),0);
@@ -96,6 +96,17 @@ for(const theme of ['light','dark'])for(const width of [390,820,1366]){
  await page.locator('dialog [data-action=close]').click();
  const verify=await page.evaluate(()=>[...window.__fbTest.rows.values()][0].payload);
  assert.equal(verify.profile.theme,'light','legacy profile preference not rewritten');assert.equal(verify.records.length,600);assert.equal(verify.archives[0].data.records.length,144);assert.equal(verify.profile.roll,undefined);assert.equal(await page.evaluate(()=>localStorage.getItem('college-buddy-rebuild:v2')),original);
+ // Close/reopen in the same browser profile, using only the synthetic SDK persistence.
+ await page.goto('about:blank');
+ const reopened=await context.newPage();
+ await reopened.addInitScript(()=>{window.__loginFlash=false;new MutationObserver(()=>{if([...document.querySelectorAll('button')].some(e=>e.textContent.includes('Continue with Google')))window.__loginFlash=true}).observe(document,{childList:true,subtree:true})});
+ await reopened.goto(origin+'/');await reopened.getByRole('button',{name:'Home',exact:true}).waitFor();
+ assert.equal(await reopened.evaluate(()=>window.__loginFlash),false,'Durable verified session reopens without login screen');
+ assert.deepEqual(await reopened.evaluate(()=>{const p=JSON.parse(localStorage.getItem('college-buddy:firebase:v1:syntheticA')).payload;return [p.records.length,p.archives[0].data.records.length]}),[600,144]);
+ await reopened.evaluate(()=>window.__fbTest.badSession());await reopened.reload();await reopened.locator('.account-status-box[data-mode=auth-or-storage-error]').waitFor();
+ assert.equal(await reopened.locator('#nav .nav-btn').count(),0);assert.equal(await reopened.getByRole('button',{name:'Continue with Google'}).count(),0);
+ await reopened.evaluate(()=>window.__fbTest.goodSession());await reopened.getByRole('button',{name:'Retry connection'}).click();await reopened.getByRole('button',{name:'Home',exact:true}).waitFor();await reopened.close();
+ await page.goto(origin+'/');await page.getByRole('button',{name:'Home',exact:true}).waitFor();await settings();
  // QR remains canonical and no unrelated primary login.
  await page.evaluate(()=>window.__fbTest.offline());await page.reload();await page.getByRole('button',{name:'Home',exact:true}).waitFor();await settings();await page.getByText('Cloud unavailable. Private local changes remain on this device.',{exact:true}).waitFor();assert.equal(await page.locator('.account-status-box[data-mode=offline-or-error]').count(),1);await capture('offline');await page.evaluate(()=>window.__fbTest.online());
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy:firebase:v1:syntheticA')).payload.records.length),600);
