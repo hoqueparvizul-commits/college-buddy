@@ -16,6 +16,12 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --no-package-lock playwright@1.51.1
       - run: npx playwright install --with-deps chromium
+      - name: Verify critical offline cache activation against exact v55
+        run: |
+          prior=$(mktemp)
+          git show cf59f1c6ca13c294d515e85d4bb005e1986f50fb:sw.js > "$prior"
+          node offline-shell-integrity-test.cjs "$prior"
+          node offline-shell-browser-smoke.cjs
       - name: Verify actual attendance workflows and responsive layout
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/cb-server.log 2>&1 &
