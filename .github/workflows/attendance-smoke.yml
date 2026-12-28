@@ -87,6 +87,11 @@ jobs:
         run: |
           node nested-dialog-focus-test.cjs
           node nested-dialog-focus-smoke.cjs
+      - name: Verify Google-only help and backup instructions against v48
+        run: |
+          prior=$(mktemp)
+          git show 364b11806f1810ef932c17a3d121528f35bfdc9c:index.html > "$prior"
+          node help-copy-test.cjs "$prior"
       - name: Verify absence correction opens its existing note
         run: node correction-note-smoke.cjs
       - name: Verify Google-only authentication and workspace isolation (synthetic only)
