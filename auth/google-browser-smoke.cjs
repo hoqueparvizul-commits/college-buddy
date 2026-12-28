@@ -140,6 +140,20 @@ for(const theme of ['light','dark'])for(const width of [390,820,1366]){
   assert.equal(await page.evaluate(()=>localStorage.getItem('college-buddy-rebuild:v2')),original);
   assert.equal(invalidBackupDialogs,0);
  }
+ // A physical scheduled class cannot appear under two papers on the same date.
+ for(const archived of [false,true]){
+  const bad=JSON.parse(original),target=archived?bad.archives[0].data:bad;
+  target.subjects.push({id:'synthetic-other',name:'Synthetic second paper',code:'T2',target:75});
+  target.records[0].slotId='same-recorded-class';
+  target.records.push({...target.records[0],subjectId:'synthetic-other'});
+  const fileInput=page.locator('#account-panel input[type=file]'),originalInput=await fileInput.elementHandle();
+  await fileInput.setInputFiles({name:'duplicate-recorded-class.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
+  await page.waitForFunction(input=>!input.isConnected,originalInput,{timeout:5000});
+  await page.getByText('Backup contains invalid data, duplicate or empty class IDs, invalid recorded class IDs, invalid weekly class days or times, missing subject IDs, or impossible calendar dates. Original kept; no attendance was copied.',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>JSON.stringify([...window.__fbTest.rows])),originalRows);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('college-buddy-rebuild:v2')),original);
+  assert.equal(invalidBackupDialogs,0);
+ }
  page.off('dialog',countInvalidDialogs);
  console.log('PASS invalid active and archived class IDs/days/times blocked before confirmation '+width+' '+theme);
  await page.locator('#account-panel input[type=file]').setInputFiles({name:'synthetic-attendance.json',mimeType:'application/json',buffer:Buffer.from(original)});
