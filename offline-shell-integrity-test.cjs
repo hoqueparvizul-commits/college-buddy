@@ -14,12 +14,12 @@ function fixture(src,failures){
  const broken='./auth/vendor/firebase/firebase-auth.js';
  const v55=fixture(old,new Set([broken]));await v55.event('install');await v55.event('activate');
  assert(!v55.stores.has('college-buddy-rebuild-v54'));assert(!v55.stores.get('college-buddy-rebuild-v55').has(broken),'old worker activated despite missing auth dependency');
- for(const missing of ['./','./index.html','./auth/app-account.mjs?v=56','./auth/firebase-config.mjs',broken,'./auth/vendor/firebase/firebase-firestore.js','./auth/sync-core.mjs?v=18']){
+ for(const missing of ['./','./index.html','./auth/app-account.mjs?v=57','./auth/firebase-config.mjs',broken,'./auth/vendor/firebase/firebase-firestore.js','./auth/sync-core.mjs?v=18']){
   const v56=fixture(fixed,new Set([missing]));await assert.rejects(v56.event('install'),/Incomplete critical shell/);
   assert(v56.stores.get('college-buddy-rebuild-v54').has('./index.html'),'previous offline shell preserved');
  }
- const optional=fixture(fixed,new Set(['./icon-512.png']));await optional.event('install');await optional.event('activate');assert(optional.stores.get('college-buddy-rebuild-v56').has(broken));assert(!optional.stores.has('college-buddy-rebuild-v54'));
- const complete=fixture(fixed,new Set());await complete.event('install');await complete.event('activate');assert.equal(complete.stores.get('college-buddy-rebuild-v56').size,21);assert(!complete.stores.has('college-buddy-rebuild-v54'));
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8');assert(html.includes('Version 56 · Run'));assert(html.includes('app-account.mjs?v=56'));assert(fixed.includes('app-account.mjs?v=56'));
- console.log('PASS v55 partial activation reproduced; v56 failed critical assets block activation, optional artwork and full install pass.');
+ const optional=fixture(fixed,new Set(['./icon-512.png']));await optional.event('install');await optional.event('activate');assert(optional.stores.get('college-buddy-rebuild-v57').has(broken));assert(!optional.stores.has('college-buddy-rebuild-v54'));
+ const complete=fixture(fixed,new Set());await complete.event('install');await complete.event('activate');assert.equal(complete.stores.get('college-buddy-rebuild-v57').size,21);assert(!complete.stores.has('college-buddy-rebuild-v54'));
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');assert(html.includes('Version 57 · Run'));assert(html.includes('app-account.mjs?v=57'));assert(fixed.includes('app-account.mjs?v=57'));
+ console.log('PASS v55 partial activation reproduced; v57 failed critical assets block activation, optional artwork and full install pass.');
 })().catch(e=>{console.error(e);process.exit(1)});
