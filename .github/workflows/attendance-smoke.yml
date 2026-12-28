@@ -80,7 +80,9 @@ jobs:
       - name: Verify initial and changed marks appear in attendance history
         run: node attendance-history-smoke.cjs
       - name: Verify keyboard attendance focus across redraws and exact v34 reproduction
-        run: node attendance-focus-smoke.cjs
+        run: |
+          node bulk-attendance-focus-test.cjs
+          node attendance-focus-smoke.cjs
       - name: Verify nested dialog keyboard focus and exact v39 reproduction
         run: |
           node nested-dialog-focus-test.cjs

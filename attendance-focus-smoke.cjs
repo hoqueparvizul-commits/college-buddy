@@ -41,4 +41,26 @@ async function run(browser,origin,width,baseline=false,touch=false){
  console.log('PASS keyboard mark/change/clear/date/calendar and 744 exact synthetic records '+width);
  }finally{await ctx.close()}
 }
-(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));let b;try{b=await chromium.launch({headless:true});const o='http://127.0.0.1:'+server.address().port;await run(b,o,390,true);for(const w of [390,820,1366])await run(b,o,w);await run(b,o,390,false,true)}finally{if(b)await b.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+// Separate real-entry regression for bulk keyboard activation. The prior 744-record
+// mark/date tests above remain unchanged.
+const bulkOld=execFileSync('git',['show','4a04081573028acd6efdf56c0841e768e7ea5756:index.html'],{cwd:root,maxBuffer:2e6});
+async function bulkRun(browser,origin,width,baseline=false,touch=false){
+ const ctx=await browser.newContext({viewport:{width,height:900},timezoneId:'Asia/Kolkata',reducedMotion:'reduce',serviceWorkers:'block',hasTouch:touch,isMobile:touch}),page=await ctx.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ try{
+ await page.route('**/*',r=>{const u=r.request().url();if(u.includes('/auth/app-account.mjs'))return r.fulfill({contentType:'text/javascript',body:synthetic});if(!u.startsWith(origin))return r.abort();if(baseline&&r.request().isNavigationRequest()&&new URL(u).pathname==='/')return r.fulfill({contentType:'text/html',body:bulkOld});return r.continue()});
+ await page.addInitScript(()=>{const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),date=new Date(),now=iso(date),y=new Date(date);y.setDate(y.getDate()-1);const subjects=[{id:'p0',name:'Synthetic paper',code:'P',target:75}],records=[{subjectId:'p0',date:iso(y),status:'absent'}];localStorage.setItem('college-buddy-rebuild:v2',JSON.stringify({version:2,profile:{name:'Synthetic',semester:'7',college:'Test',target:75,theme:'dark'},subjects,records,slots:[{id:'s1',subjectId:'p0',day:date.getDay(),start:'09:00',end:'10:00',room:''},{id:'s2',subjectId:'p0',day:date.getDay(),start:'10:00',end:'11:00',room:''}],exams:[],tasks:[],holidays:[],marks:[],gpa:[],history:[],semester:{start:'',end:'',first:'',last:''},readNotices:[],corrections:[],archives:[]}))});
+ await page.goto(origin);await page.getByRole('button',{name:'Home',exact:true}).waitFor();
+ if(width===820&&!baseline)await page.getByRole('button',{name:'Calendar',exact:true}).click();
+ const bulk=page.locator('[data-action=attendance-bulk-present]');await bulk.waitFor();
+ const records=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy-rebuild:v2')).records),before=await records();assert.equal(before.length,1);
+ if(!touch){await bulk.focus();page.once('dialog',d=>d.dismiss());await bulk.press('Enter');assert.equal(await bulk.evaluate(e=>document.activeElement===e),true);assert.deepEqual(await records(),before)}
+ page.once('dialog',d=>d.accept());
+ if(touch)await bulk.tap();else{await bulk.focus();await bulk.press('Enter')}
+ const current=await records();assert.equal(current.length,3);assert.deepEqual(current.slice(0,1),before);assert.deepEqual(current.slice(1).map(r=>[r.slotId,r.status]),[['s1','present'],['s2','present']]);assert.equal(await bulk.count(),0);
+ const first=page.locator('[data-action=mark][data-slot=s1][data-status=present]');assert.equal(await first.getAttribute('aria-pressed'),'true');assert.equal(await first.evaluate(e=>document.activeElement===e),!baseline&&!touch);
+ assert.deepEqual(errors,[]);
+ console.log((baseline?'REPRODUCED exact v47':touch?'PASS pointer/touch':'PASS keyboard')+' bulk attendance focus '+width);
+ }finally{await ctx.close()}
+}
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));let b;try{b=await chromium.launch({headless:true});const o='http://127.0.0.1:'+server.address().port;await run(b,o,390,true);for(const w of [390,820,1366])await run(b,o,w);await run(b,o,390,false,true);await bulkRun(b,o,390,true);for(const w of [390,820,1366])await bulkRun(b,o,w);await bulkRun(b,o,390,false,true)}finally{if(b)await b.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
