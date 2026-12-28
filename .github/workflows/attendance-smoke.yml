@@ -94,6 +94,7 @@ jobs:
           node auth/strict-import-slot-ids-test.mjs
           node auth/strict-import-slot-times-test.mjs
           node auth/strict-import-subject-ids-test.mjs
+          node auth/record-slot-id-test.mjs
           prior=$(mktemp -d)
           mkdir -p "$prior/auth"
           git show 567e26f3fc419eb78be4bab68a9d585c7f2b4388:index.html > "$prior/index.html"

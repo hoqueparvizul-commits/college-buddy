@@ -1,5 +1,5 @@
-const CACHE='college-buddy-rebuild-v46';
-const SHELL=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon.svg?v=7','./icon-192.png','./icon-512.png','./auth/app-account.mjs?v=46','./auth/firebase-config.mjs','./auth/firebase-adapter.mjs?v=33','./auth/firebase-bridge.mjs?v=46','./auth/google-account-settings.mjs?v=46','./auth/legacy-recovery.mjs?v=37','./auth/legacy-config.mjs','./auth/legacy-recovery-config.mjs','./auth/account-bridge.mjs?v=37','./auth/sync-core.mjs?v=18'];
+const CACHE='college-buddy-rebuild-v47';
+const SHELL=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon.svg?v=7','./icon-192.png','./icon-512.png','./auth/app-account.mjs?v=47','./auth/firebase-config.mjs','./auth/firebase-adapter.mjs?v=33','./auth/firebase-bridge.mjs?v=47','./auth/google-account-settings.mjs?v=47','./auth/legacy-recovery.mjs?v=37','./auth/legacy-config.mjs','./auth/legacy-recovery-config.mjs','./auth/account-bridge.mjs?v=37','./auth/sync-core.mjs?v=18'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('college-buddy-rebuild-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

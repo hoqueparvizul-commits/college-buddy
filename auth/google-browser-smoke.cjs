@@ -113,7 +113,7 @@ for(const theme of ['light','dark'])for(const width of [390,820,1366]){
   const fileInput=page.locator('#account-panel input[type=file]'),originalInput=await fileInput.elementHandle();
   await fileInput.setInputFiles({name:'malformed-attendance.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
   await page.waitForFunction(input=>!input.isConnected,originalInput,{timeout:5000});
-  await page.getByText('Backup contains invalid data, duplicate or empty class IDs, invalid weekly class days or times, missing subject IDs, or impossible calendar dates. Original kept; no attendance was copied.',{exact:true}).waitFor();
+  await page.getByText('Backup contains invalid data, duplicate or empty class IDs, invalid recorded class IDs, invalid weekly class days or times, missing subject IDs, or impossible calendar dates. Original kept; no attendance was copied.',{exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>JSON.stringify([...window.__fbTest.rows])),originalRows);
   assert.equal(await page.evaluate(()=>localStorage.getItem('college-buddy-rebuild:v2')),original);
   assert.equal(invalidBackupDialogs,0);
@@ -124,7 +124,18 @@ for(const theme of ['light','dark'])for(const width of [390,820,1366]){
   const fileInput=page.locator('#account-panel input[type=file]'),originalInput=await fileInput.elementHandle();
   await fileInput.setInputFiles({name:'malformed-subject.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
   await page.waitForFunction(input=>!input.isConnected,originalInput,{timeout:5000});
-  await page.getByText('Backup contains invalid data, duplicate or empty class IDs, invalid weekly class days or times, missing subject IDs, or impossible calendar dates. Original kept; no attendance was copied.',{exact:true}).waitFor();
+  await page.getByText('Backup contains invalid data, duplicate or empty class IDs, invalid recorded class IDs, invalid weekly class days or times, missing subject IDs, or impossible calendar dates. Original kept; no attendance was copied.',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>JSON.stringify([...window.__fbTest.rows])),originalRows);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('college-buddy-rebuild:v2')),original);
+  assert.equal(invalidBackupDialogs,0);
+ }
+ for(const archived of [false,true])for(const id of ['   ', '\t']){
+  const bad=JSON.parse(original),target=archived?bad.archives[0].data:bad;
+  target.records[0].slotId=id;
+  const fileInput=page.locator('#account-panel input[type=file]'),originalInput=await fileInput.elementHandle();
+  await fileInput.setInputFiles({name:'malformed-record-slot.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
+  await page.waitForFunction(input=>!input.isConnected,originalInput,{timeout:5000});
+  await page.getByText('Backup contains invalid data, duplicate or empty class IDs, invalid recorded class IDs, invalid weekly class days or times, missing subject IDs, or impossible calendar dates. Original kept; no attendance was copied.',{exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>JSON.stringify([...window.__fbTest.rows])),originalRows);
   assert.equal(await page.evaluate(()=>localStorage.getItem('college-buddy-rebuild:v2')),original);
   assert.equal(invalidBackupDialogs,0);
