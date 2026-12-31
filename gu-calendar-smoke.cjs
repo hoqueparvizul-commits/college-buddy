@@ -7,7 +7,17 @@ try{for(const width of [360,390,768,1363]){
  const ctx=await browser.newContext({viewport:{width,height:900},timezoneId:'Asia/Kolkata',serviceWorkers:'block'}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>{const u=r.request().url();if(u.includes('/auth/app-account.mjs'))return r.fulfill({contentType:'text/javascript',body:SYNTHETIC_WORKSPACE_MODULE});if(!u.startsWith(origin))return r.abort();return r.continue()});
  await page.addInitScript(()=>{if(localStorage.getItem('college-buddy-rebuild:v2'))return;localStorage.setItem('college-buddy-rebuild:v2',JSON.stringify({version:2,profile:{name:'Synthetic',college:'Test college',semester:'7',target:75,theme:'light'},subjects:[{id:'s',name:'Synthetic Political Science',code:'S',target:75}],records:[{subjectId:'s',date:'2026-12-25',status:'present'}],slots:[],corrections:[],exams:[],tasks:[],holidays:[{id:'personal',title:'Synthetic no-class date',date:'2027-01-14'}],marks:[],gpa:[],history:[],semester:{start:'',end:'',first:'',last:''},readNotices:[],archives:[]}))});
- await page.goto(origin);await page.getByRole('button',{name:'Calendar',exact:true}).click();
+ await page.goto(origin);await page.getByRole('button',{name:'Subjects',exact:true}).click();
+ const stripBefore=await page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy-rebuild:v2')));
+ const stripToday=await page.evaluate(()=>{selected=today();render();return selected});
+ const stripCurrent=page.locator('.date-row button[aria-current=date]');
+ assert.equal(await stripCurrent.count(),1);assert.equal(await stripCurrent.getAttribute('data-id'),stripToday);assert.equal(await stripCurrent.getAttribute('aria-pressed'),'true');
+ await page.locator('[data-action=date-next]').click();
+ assert.equal(await stripCurrent.getAttribute('data-id'),stripToday);assert.equal(await stripCurrent.getAttribute('aria-pressed'),'false');assert.equal(await stripCurrent.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+ assert.equal(await page.locator('.date-row button[aria-pressed=true]').count(),1);
+ await page.evaluate(()=>{selected=addDays(today(),10);render()});assert.equal(await stripCurrent.count(),0);
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy-rebuild:v2'))),stripBefore);
+ await page.getByRole('button',{name:'Calendar',exact:true}).click();
  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy-rebuild:v2'))),before=await saved();
  // Current day and independently selected day must have distinct accessible states.
  const current=await page.evaluate(()=>{const d=today();month=dateObj(d);selected=d;render();return d});

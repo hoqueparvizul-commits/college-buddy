@@ -73,6 +73,9 @@ jobs:
           current_prior=$(mktemp)
           git show b9b388954fbb1e918c2d2aade90283e27abaa818:index.html > "$current_prior"
           node calendar-current-date-test.cjs "$current_prior"
+          subject_prior=$(mktemp)
+          git show e55e084bdac9ae40618927a2d783e9b216a0bf9a:index.html > "$subject_prior"
+          node subject-current-date-test.cjs "$subject_prior"
           node gu-calendar-smoke.cjs
       - name: Verify upcoming attendance cannot be marked
         run: node future-attendance-smoke.cjs
