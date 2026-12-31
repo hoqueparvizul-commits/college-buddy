@@ -9,6 +9,23 @@ try{for(const width of [360,390,768,1363]){
  await page.addInitScript(()=>{if(localStorage.getItem('college-buddy-rebuild:v2'))return;localStorage.setItem('college-buddy-rebuild:v2',JSON.stringify({version:2,profile:{name:'Synthetic',college:'Test college',semester:'7',target:75,theme:'light'},subjects:[{id:'s',name:'Synthetic Political Science',code:'S',target:75}],records:[{subjectId:'s',date:'2026-12-25',status:'present'}],slots:[],corrections:[],exams:[],tasks:[],holidays:[{id:'personal',title:'Synthetic no-class date',date:'2027-01-14'}],marks:[],gpa:[],history:[],semester:{start:'',end:'',first:'',last:''},readNotices:[],archives:[]}))});
  await page.goto(origin);await page.getByRole('button',{name:'Calendar',exact:true}).click();
  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('college-buddy-rebuild:v2'))),before=await saved();
+ // Current day and independently selected day must have distinct accessible states.
+ const current=await page.evaluate(()=>{const d=today();month=dateObj(d);selected=d;render();return d});
+ const todayButton=page.locator('button.day[data-id="'+current+'"]');
+ assert.equal(await todayButton.getAttribute('aria-current'),'date');
+ assert.equal(await todayButton.getAttribute('aria-pressed'),'true');
+ const otherButton=page.locator('button.day:not([data-id="'+current+'"])').first();
+ const otherDate=await otherButton.getAttribute('data-id');await otherButton.click();
+ assert.equal(await todayButton.getAttribute('aria-current'),'date');
+ assert.equal(await todayButton.getAttribute('aria-pressed'),'false');
+ assert.equal(await page.locator('button.day[data-id="'+otherDate+'"]').getAttribute('aria-current'),null);
+ assert.equal(await page.locator('button.day[data-id="'+otherDate+'"]').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('button.day[aria-current=date]').count(),1);
+ await page.locator('[data-action=month-next]').click();
+ assert.equal(await page.locator('button.day[aria-current=date]').count(),0);
+ await page.locator('[data-action=month-prev]').click();
+ assert.equal(await todayButton.getAttribute('aria-current'),'date');
+
  await page.evaluate(()=>{month=new Date(2026,11,1);selected='2026-12-25';render()});
  const date=d=>page.locator('button.day[data-id="'+d+'"]');
  await date('2026-12-25').click();assert.match(await date('2026-12-25').getAttribute('aria-label'),/Attendance recorded.*GU holiday: Christmas Day/);
