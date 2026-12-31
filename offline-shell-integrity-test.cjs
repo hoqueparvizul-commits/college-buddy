@@ -18,8 +18,8 @@ function fixture(src,failures){
   const v56=fixture(fixed,new Set([missing]));await assert.rejects(v56.event('install'),/Incomplete critical shell/);
   assert(v56.stores.get('college-buddy-rebuild-v54').has('./index.html'),'previous offline shell preserved');
  }
- const optional=fixture(fixed,new Set(['./icon-512.png']));await optional.event('install');await optional.event('activate');assert(optional.stores.get('college-buddy-rebuild-v57').has(broken));assert(!optional.stores.has('college-buddy-rebuild-v54'));
- const complete=fixture(fixed,new Set());await complete.event('install');await complete.event('activate');assert.equal(complete.stores.get('college-buddy-rebuild-v57').size,21);assert(!complete.stores.has('college-buddy-rebuild-v54'));
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8');assert(html.includes('Version 57 · Run'));assert(html.includes('app-account.mjs?v=57'));assert(fixed.includes('app-account.mjs?v=57'));
- console.log('PASS v55 partial activation reproduced; v57 failed critical assets block activation, optional artwork and full install pass.');
+ const optional=fixture(fixed,new Set(['./icon-512.png']));await optional.event('install');await optional.event('activate');assert(optional.stores.get('college-buddy-rebuild-v58').has(broken));assert(!optional.stores.has('college-buddy-rebuild-v54'));
+ const complete=fixture(fixed,new Set());await complete.event('install');await complete.event('activate');assert.equal(complete.stores.get('college-buddy-rebuild-v58').size,21);assert(!complete.stores.has('college-buddy-rebuild-v54'));
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');assert(html.includes('Version 58 · Run'));assert(html.includes('app-account.mjs?v=57'));assert(fixed.includes('app-account.mjs?v=57'));
+ console.log('PASS v55 partial activation reproduced; v58 failed critical assets block activation, optional artwork and full install pass.');
 })().catch(e=>{console.error(e);process.exit(1)});
