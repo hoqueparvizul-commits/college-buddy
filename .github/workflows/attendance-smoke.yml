@@ -121,6 +121,9 @@ jobs:
           git show 50f01b7b8deadea73949b2634503858a0661fb70:index.html > "$prior"
           node notice-read-test.cjs "$prior"
           node notice-read-smoke.cjs "$prior"
+          current_prior=$(mktemp)
+          git show 3791f32e6c4d974c0eee2d7c623b00937656386d:index.html > "$current_prior"
+          node notice-badge-a11y-test.cjs "$current_prior"
       - name: Verify CSV text prefixes against exact v50 baseline
         run: |
           prior=$(mktemp)
